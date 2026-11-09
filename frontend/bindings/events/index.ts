@@ -9,6 +9,31 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "editor:moved".
+ */
+export const EditorMoved = "editor:moved";
+
+/**
+ * Name of the custom event "editor:open".
+ */
+export const EditorOpen = "editor:open";
+
+/**
+ * Name of the custom event "fs:changed".
+ */
+export const FsChanged = "fs:changed";
+
+/**
+ * Name of the custom event "search:done".
+ */
+export const SearchDone = "search:done";
+
+/**
+ * Name of the custom event "search:results".
+ */
+export const SearchResults = "search:results";
+
+/**
  * Name of the custom event "settings:changed".
  */
 export const SettingsChanged = "settings:changed";
@@ -17,4 +42,9 @@ export const SettingsChanged = "settings:changed";
  * Name of the custom event "window:view-docked".
  */
 export const WindowViewDocked = "window:view-docked";
+
+/**
+ * Name of the custom event "workspace:changed".
+ */
+export const WorkspaceChanged = "workspace:changed";
 

@@ -113,6 +113,12 @@ func (p *Process) Wait() error {
 	return p.waitErr
 }
 
+// IsExitCode reports whether err is a process exiting with code.
+func IsExitCode(err error, code int) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == code
+}
+
 // Run starts a process and waits for it.
 func Run(ctx context.Context, name string, args []string, opts Options) error {
 	p, err := Start(ctx, name, args, opts)

@@ -53,6 +53,23 @@ export function Match({ text, query }: { text: string; query: string }) {
   );
 }
 
+/** Highlights the code points at `hits`, as computed by the backend's fuzzy matcher. */
+export function Hits({ text, hits }: { text: string; hits: ReadonlySet<number> }) {
+  return (
+    <>
+      {[...text].map((char, i) =>
+        hits.has(i) ? (
+          <span key={i} className="text-list-highlightForeground font-semibold">
+            {char}
+          </span>
+        ) : (
+          char
+        ),
+      )}
+    </>
+  );
+}
+
 /** Command Palette style picker centered under the titlebar. */
 export function QuickPick({ value, placeholder, items, active, empty, onChange, onKeyDown, onPick, onHover }: Props) {
   const list = useRef<HTMLDivElement>(null);

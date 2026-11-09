@@ -9,6 +9,18 @@ const (
 	SettingsChanged = "settings:changed"
 	// ViewDocked asks the main window to take a view back from a closed popout.
 	ViewDocked = "window:view-docked"
+	// FilesChanged fires, debounced, when entries in watched directories change.
+	FilesChanged = "fs:changed"
+	// WorkspaceChanged asks every window to reload for another folder.
+	WorkspaceChanged = "workspace:changed"
+	// SearchResults streams batches of matches of a running search.
+	SearchResults = "search:results"
+	// SearchDone ends a search.
+	SearchDone = "search:done"
+	// OpenEditor is sent by popout views to open a file in the main window.
+	OpenEditor = "editor:open"
+	// EditorMoved is sent by popout views after renaming or moving files.
+	EditorMoved = "editor:moved"
 )
 
 // ViewDockedData identifies the view that returns to the main window.
@@ -16,7 +28,69 @@ type ViewDockedData struct {
 	Panel string `json:"panel"`
 }
 
+// FilesChangedData lists the directories whose entries changed.
+type FilesChangedData struct {
+	Dirs []string `json:"dirs"`
+}
+
+// SearchMatch is one match with enough of its line for a preview.
+// Line and Column are 1-based; Column counts UTF-16 units, as the editor does.
+type SearchMatch struct {
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+	Length int    `json:"length"`
+	Before string `json:"before"`
+	Text   string `json:"text"`
+	After  string `json:"after"`
+}
+
+// SearchFile groups the matches of one file.
+type SearchFile struct {
+	Path    string        `json:"path"`
+	Rel     string        `json:"rel"`
+	Matches []SearchMatch `json:"matches"`
+}
+
+// SearchResultsData is one batch of a search.
+type SearchResultsData struct {
+	ID    int          `json:"id"`
+	Files []SearchFile `json:"files"`
+}
+
+// SearchDoneData is the outcome of a search.
+type SearchDoneData struct {
+	ID        int    `json:"id"`
+	Truncated bool   `json:"truncated"`
+	Error     string `json:"error"`
+}
+
+// OpenEditorData names the file to open and where to put the cursor.
+type OpenEditorData struct {
+	Path    string `json:"path"`
+	Preview bool   `json:"preview"`
+	Line    int    `json:"line"`
+	Column  int    `json:"column"`
+	Length  int    `json:"length"`
+}
+
+// MovedPath maps an entry's old path to its new one.
+type MovedPath struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// EditorMovedData lists entries that moved, so open tabs can follow them.
+type EditorMovedData struct {
+	Moves []MovedPath `json:"moves"`
+}
+
 func init() {
+	application.RegisterEvent[EditorMovedData](EditorMoved)
 	application.RegisterEvent[application.Void](SettingsChanged)
 	application.RegisterEvent[ViewDockedData](ViewDocked)
+	application.RegisterEvent[FilesChangedData](FilesChanged)
+	application.RegisterEvent[application.Void](WorkspaceChanged)
+	application.RegisterEvent[SearchResultsData](SearchResults)
+	application.RegisterEvent[SearchDoneData](SearchDone)
+	application.RegisterEvent[OpenEditorData](OpenEditor)
 }

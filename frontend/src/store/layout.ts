@@ -13,6 +13,7 @@ export interface LayoutState {
   /** View shown by the activity bar's highlight. */
   activeSideView: string | null;
   paletteOpen: boolean;
+  quickOpenOpen: boolean;
 }
 
 export const useLayout = create<LayoutState>(() => ({
@@ -24,4 +25,5 @@ export const useLayout = create<LayoutState>(() => ({
   panelPosition: 'bottom',
   activeSideView: 'explorer',
   paletteOpen: false,
+  quickOpenOpen: false,
 }));

@@ -1,3 +1,5 @@
 bindings
 dist
 src/theme/tailwind-colors.css
+src/icons/generated.ts
+public/material-icons

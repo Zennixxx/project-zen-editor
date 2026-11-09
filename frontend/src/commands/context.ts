@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import { VIEWS } from '../workbench/views';
 import type { Context, ContextValue } from './when';
 
+/** `data-view` of editor tabs, which are not entries of the view registry. */
+export const FILE_VIEW = 'file';
+
 export const useContextKeys = create<Context>(() => ({}));
 
 export function setContext(key: string, value: ContextValue): void {
@@ -16,15 +19,18 @@ function focusedView(target: EventTarget | null): string | undefined {
 export function trackFocusContext(): () => void {
   const update = (event: FocusEvent) => {
     const id = focusedView(event.target);
-    const view = id ? VIEWS[id] : undefined;
+    const zone = id === FILE_VIEW ? 'editor' : id ? VIEWS[id]?.zone : undefined;
     const target = event.target;
+    // Monaco types into a hidden textarea, which must not count as a text field.
+    const inMonaco = target instanceof Element && target.closest('.monaco-editor') !== null;
     useContextKeys.setState({
-      editorFocus: view?.zone === 'editor',
-      sidebarFocus: view?.zone === 'sidebar',
-      panelFocus: view?.zone === 'panel',
-      agentFocus: view?.zone === 'agent',
+      editorFocus: zone === 'editor',
+      editorTextFocus: inMonaco,
+      sidebarFocus: zone === 'sidebar',
+      panelFocus: zone === 'panel',
+      agentFocus: zone === 'agent',
       terminalFocus: id === 'terminal',
-      inputFocus: target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement,
+      inputFocus: !inMonaco && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement),
     });
   };
   document.addEventListener('focusin', update);

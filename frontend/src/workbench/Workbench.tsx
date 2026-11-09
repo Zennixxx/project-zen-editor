@@ -1,8 +1,13 @@
 import { DockviewReact, type DockviewReadyEvent, type IDockviewPanelProps } from 'dockview-react';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { CommandPalette } from '../commands/CommandPalette';
-import { trackFocusContext } from '../commands/context';
+import { FILE_VIEW, trackFocusContext } from '../commands/context';
 import { useKeybindings } from '../commands/useKeybindings';
+import { registerEditorCommands } from '../features/editor/commands';
+import { DiffPanel } from '../features/editor/DiffPanel';
+import type { FileParams } from '../features/editor/editors';
+import { FilePanel } from '../features/editor/FilePanel';
+import { QuickOpen } from '../features/search/QuickOpen';
 import { EVENTS, onEvent } from '../services/events';
 import { useLayout } from '../store/layout';
 import { Kbd } from '../ui';
@@ -12,7 +17,8 @@ import { Dock } from './Dock';
 import { getDock, setDock } from './dockInstance';
 import { ZEN_DOCKVIEW_THEME } from './dockviewTheme';
 import { StatusBar } from './StatusBar';
-import { EditorTab, HeaderActions, PanelTab } from './tabs';
+import { Overlays } from './Overlays';
+import { EditorTab, FileTab, HeaderActions, PanelTab } from './tabs';
 import { Titlebar } from './Titlebar';
 import { VIEWS } from './views';
 
@@ -34,17 +40,41 @@ function ViewHost({ params }: IDockviewPanelProps<{ viewId: string }>) {
   );
 }
 
-const COMPONENTS = { view: ViewHost };
-const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab };
+function CenteredInZen({ children }: { children: ReactNode }) {
+  const zen = useLayout((s) => s.zen);
+  return zen ? <div className="mx-auto h-full max-w-[880px]">{children}</div> : children;
+}
+
+function FileHost(props: IDockviewPanelProps<FileParams>) {
+  return (
+    <div data-view={FILE_VIEW} tabIndex={-1} className="h-full outline-none">
+      <CenteredInZen>
+        <FilePanel {...props} />
+      </CenteredInZen>
+    </div>
+  );
+}
+
+function DiffHost({ params }: IDockviewPanelProps<{ path: string }>) {
+  return (
+    <div data-view={FILE_VIEW} tabIndex={-1} className="h-full outline-none">
+      <DiffPanel path={params.path} />
+    </div>
+  );
+}
+
+const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost };
+const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab, file: FileTab };
 
 export function Workbench() {
   const zen = useLayout((s) => s.zen);
   const paletteOpen = useLayout((s) => s.paletteOpen);
+  const quickOpenOpen = useLayout((s) => s.quickOpenOpen);
 
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), trackFocusContext()];
+    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), trackFocusContext()];
     return () => disposers.forEach((dispose) => dispose());
   }, []);
 
@@ -72,6 +102,8 @@ export function Workbench() {
         </div>
       )}
       {paletteOpen && <CommandPalette />}
+      {quickOpenOpen && <QuickOpen />}
+      <Overlays />
     </div>
   );
 }

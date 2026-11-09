@@ -4,6 +4,7 @@ import { executeCommand } from '../commands/registry';
 import { shortcutFor } from '../commands/useKeybindings';
 import { toggleMaximiseWindow } from '../services/window';
 import { useLayout } from '../store/layout';
+import { folderName, useWorkspace } from '../store/workspace';
 import { DropdownMenu, type MenuEntry } from '../ui';
 import { WindowControls } from './WindowControls';
 
@@ -12,7 +13,19 @@ const sep: MenuEntry = { type: 'separator' };
 
 function menuEntries(layout: { sidebarOpen: boolean; panelOpen: boolean; agentOpen: boolean; sidebarPosition: string; panelPosition: string }): MenuEntry[] {
   return [
-    { label: 'File', submenu: [item('Exit', 'workbench.quit')] },
+    {
+      label: 'File',
+      submenu: [
+        item('New File', 'file.newFile'),
+        item('Open Folder…', 'file.openFolder'),
+        item('Close Folder', 'file.closeFolder'),
+        sep,
+        item('Save', 'file.save'),
+        item('Save All', 'file.saveAll'),
+        sep,
+        item('Exit', 'workbench.quit'),
+      ],
+    },
     {
       label: 'View',
       submenu: [
@@ -44,6 +57,7 @@ function ToggleButton({ children, active, label, command }: { children: ReactNod
 
 export function Titlebar() {
   const layout = useLayout();
+  const folder = useWorkspace((state) => state.folder);
   return (
     <div className="wb-titlebar h-titlebar relative z-30 flex shrink-0 items-center" onDoubleClick={(event) => event.target === event.currentTarget && toggleMaximiseWindow()}>
       <div className="flex w-[var(--zen-size-activitybar)] shrink-0 items-center justify-center">
@@ -58,10 +72,10 @@ export function Titlebar() {
       </div>
 
       <div className="flex min-w-0 flex-1 justify-center">
-        <button type="button" className="wb-cc flex w-[420px] max-w-full items-center gap-2 px-3 text-xs" onClick={() => executeCommand('workbench.showCommands')}>
+        <button type="button" className="wb-cc flex w-[420px] max-w-full items-center gap-2 px-3 text-xs" onClick={() => executeCommand('workbench.quickOpen')}>
           <Search size={13} />
-          <span className="flex-1 truncate text-left">zen-editor</span>
-          <kbd className="font-mono text-[10px] opacity-70">{shortcutFor('workbench.showCommands')}</kbd>
+          <span className="flex-1 truncate text-left">{folder ? folderName(folder) : 'zen-editor'}</span>
+          <kbd className="font-mono text-[10px] opacity-70">{shortcutFor('workbench.quickOpen')}</kbd>
         </button>
       </div>
 

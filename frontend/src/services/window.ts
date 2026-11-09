@@ -25,12 +25,24 @@ export const toggleMaximiseWindow = (): void => {
   if (isDesktop()) void Window.ToggleMaximise();
 };
 
+const beforeClose = new Set<() => Promise<void>>();
+
+/** Registers work that must finish before this window goes away. */
+export function onBeforeClose(task: () => Promise<void>): () => void {
+  beforeClose.add(task);
+  return () => beforeClose.delete(task);
+}
+
+export async function runBeforeClose(): Promise<void> {
+  await Promise.allSettled([...beforeClose].map((task) => task()));
+}
+
 export const closeWindow = (): void => {
-  if (isDesktop()) void Window.Close();
+  if (isDesktop()) void runBeforeClose().then(() => Window.Close());
 };
 
 export const quitApp = (): void => {
-  if (isDesktop()) void Application.Quit();
+  if (isDesktop()) void runBeforeClose().then(() => Application.Quit());
 };
 
 /** Views currently living in their own windows. */

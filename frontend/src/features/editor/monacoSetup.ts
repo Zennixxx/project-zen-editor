@@ -4,8 +4,7 @@ import getConfigurationServiceOverride, { updateUserConfiguration } from '@codin
 import getLanguagesServiceOverride from '@codingame/monaco-vscode-languages-service-override';
 import getTextmateServiceOverride from '@codingame/monaco-vscode-textmate-service-override';
 import getThemeServiceOverride from '@codingame/monaco-vscode-theme-service-override';
-import '@codingame/monaco-vscode-csharp-default-extension';
-import '@codingame/monaco-vscode-python-default-extension';
+import './languages';
 import EditorWorker from '@codingame/monaco-vscode-editor-api/esm/vs/editor/editor.worker.js?worker';
 import TextMateWorker from '@codingame/monaco-vscode-textmate-service-override/worker?worker';
 import tomlGrammarUrl from './grammars/toml.tmLanguage.json?url';
@@ -40,6 +39,19 @@ function register(theme: ZenTextMateTheme): Promise<void> {
   return whenReady();
 }
 
+/** Applies accent and token overrides to a running Monaco, without re-registering the theme. */
+export function applyMonacoTheme(theme: ZenTextMateTheme): Promise<void> {
+  return updateUserConfiguration(
+    JSON.stringify({
+      'workbench.colorTheme': THEME_ID,
+      'workbench.colorCustomizations': theme.colors,
+      'editor.tokenColorCustomizations': { textMateRules: theme.tokenColors },
+      // Our own large-file mode decides this; Monaco's would also block "Enable anyway".
+      'editor.largeFileOptimizations': false,
+    }),
+  );
+}
+
 /** Boots the VS Code services once. `theme` is the resolved Zen Dark TextMate theme. */
 export function setupMonaco(theme: ZenTextMateTheme): Promise<void> {
   ready ??= (async () => {
@@ -50,7 +62,7 @@ export function setupMonaco(theme: ZenTextMateTheme): Promise<void> {
       ...getThemeServiceOverride(),
     });
     await register(theme);
-    await updateUserConfiguration(JSON.stringify({ 'workbench.colorTheme': THEME_ID }));
+    await applyMonacoTheme(theme);
   })();
   return ready;
 }

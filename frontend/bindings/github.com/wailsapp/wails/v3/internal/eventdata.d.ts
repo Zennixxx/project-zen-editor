@@ -12,8 +12,14 @@ import type * as events$0 from "../../../../Zennixxx/project-zen-editor/internal
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "editor:moved": events$0.EditorMovedData;
+            "editor:open": events$0.OpenEditorData;
+            "fs:changed": events$0.FilesChangedData;
+            "search:done": events$0.SearchDoneData;
+            "search:results": events$0.SearchResultsData;
             "settings:changed": void;
             "window:view-docked": events$0.ViewDockedData;
+            "workspace:changed": void;
         }
     }
 }

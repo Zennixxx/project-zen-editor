@@ -1,8 +1,10 @@
 import type { DockviewApi, DockviewGroupPanel, SerializedDockview } from 'dockview-react';
 import { setContext } from '../commands/context';
 import { clearLayout, loadLayout, saveLayout } from '../services/settings';
+import { closePanel, filePanels, isEditorPanel, isFilePanel, openFile, showOrphanBackups, startEditors, type FileParams } from '../features/editor/editors';
 import { detachedPanels, dockBack, openPopout } from '../services/window';
 import { useLayout, type PanelPosition, type SidebarPosition } from '../store/layout';
+import { useWorkspace } from '../store/workspace';
 import { VIEWS, viewsInZone, type ViewDef, type Zone } from './views';
 
 type ToolZone = Exclude<Zone, 'editor'>;
@@ -15,12 +17,15 @@ interface SavedLayout {
   dock: SerializedDockview;
   sidebarPosition: SidebarPosition;
   panelPosition: PanelPosition;
+  /** Folder the file tabs belong to; another folder keeps the layout but not the tabs. */
+  workspace?: string;
 }
 
 /** Everything the commands and chrome can do to the dockview layout. */
 export class Dock {
-  private readonly api: DockviewApi;
+  readonly api: DockviewApi;
   private saveTimer: number | undefined;
+  private lastEditorGroup: DockviewGroupPanel | undefined;
   private zenHidden: DockviewGroupPanel[] = [];
   private restoring = false;
   private dragged: string | null = null;
@@ -30,7 +35,12 @@ export class Dock {
   }
 
   async start(): Promise<void> {
+    const restored = await startEditors();
     await this.restore();
+    showOrphanBackups(restored);
+    this.api.onDidActiveGroupChange((group) => {
+      if (group && this.isEditorGroup(group)) this.lastEditorGroup = group;
+    });
     this.api.onDidLayoutChange(() => {
       this.ensureEditorArea();
       this.sync();
@@ -58,10 +68,10 @@ export class Dock {
     try {
       if (!this.applySaved(await loadLayout())) this.buildDefault(detached);
       for (const id of detached) this.api.getPanel(id)?.api.close();
-      this.ensureEditorArea();
     } finally {
       this.restoring = false;
     }
+    this.ensureEditorArea();
     this.sync();
   }
 
@@ -70,7 +80,8 @@ export class Dock {
     try {
       const saved = JSON.parse(text) as SavedLayout;
       this.api.fromJSON(saved.dock);
-      for (const panel of [...this.api.panels]) if (!VIEWS[panel.id]) panel.api.close();
+      const sameFolder = (saved.workspace ?? '') === useWorkspace.getState().folder;
+      for (const panel of [...this.api.panels]) if (!VIEWS[panel.id] && !(sameFolder && isFilePanel(panel))) panel.api.close();
       useLayout.setState({ sidebarPosition: saved.sidebarPosition, panelPosition: saved.panelPosition });
       return true;
     } catch (error) {
@@ -107,9 +118,15 @@ export class Dock {
     return this.api.groups.find((group) => group.id === GROUP_ID[zone]);
   }
 
-  private editorGroup(): DockviewGroupPanel | undefined {
+  private isEditorGroup(group: DockviewGroupPanel): boolean {
+    return group.panels.some((panel) => VIEWS[panel.id]?.zone === 'editor' || isEditorPanel(panel));
+  }
+
+  /** The group new editors open in: the last one used, while it still exists. */
+  editorGroup(): DockviewGroupPanel | undefined {
+    if (this.lastEditorGroup && this.api.groups.includes(this.lastEditorGroup) && this.isEditorGroup(this.lastEditorGroup)) return this.lastEditorGroup;
     const inGrid = this.api.groups.filter((group) => group.api.location.type === 'grid');
-    return inGrid.find((group) => group.panels.some((panel) => VIEWS[panel.id]?.zone === 'editor')) ?? inGrid.find((group) => !group.id.startsWith('zone-'));
+    return inGrid.find((group) => this.isEditorGroup(group)) ?? inGrid.find((group) => !group.id.startsWith('zone-'));
   }
 
   private ensureZone(zone: ToolZone): DockviewGroupPanel {
@@ -160,13 +177,17 @@ export class Dock {
 
   private scheduleSave(): void {
     window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => {
-      // Zen mode hides groups temporarily; that must not end up in the saved layout.
-      if (useLayout.getState().zen) return;
-      const { sidebarPosition, panelPosition } = useLayout.getState();
-      const saved: SavedLayout = { dock: this.api.toJSON(), sidebarPosition, panelPosition };
-      void saveLayout(JSON.stringify(saved)).catch((error: unknown) => console.error('save layout', error));
-    }, SAVE_DELAY_MS);
+    this.saveTimer = window.setTimeout(() => void this.flushLayout(), SAVE_DELAY_MS);
+  }
+
+  /** Writes the layout now; open tabs are part of it. */
+  async flushLayout(): Promise<void> {
+    window.clearTimeout(this.saveTimer);
+    // Zen mode hides groups temporarily; that must not end up in the saved layout.
+    if (useLayout.getState().zen) return;
+    const { sidebarPosition, panelPosition } = useLayout.getState();
+    const saved: SavedLayout = { dock: this.api.toJSON(), sidebarPosition, panelPosition, workspace: useWorkspace.getState().folder };
+    await saveLayout(JSON.stringify(saved)).catch((error: unknown) => console.error('save layout', error));
   }
 
   toggleZone(zone: ToolZone): void {
@@ -232,7 +253,8 @@ export class Dock {
   }
 
   closeActive(): void {
-    this.api.activePanel?.api.close();
+    const panel = this.api.activePanel;
+    if (panel) void closePanel(panel);
   }
 
   floatActive(): void {
@@ -295,7 +317,7 @@ export class Dock {
 
   setZen(zen: boolean): void {
     if (useLayout.getState().zen === zen) return;
-    const editorGroups = this.api.groups.filter((group) => group.panels.some((panel) => VIEWS[panel.id]?.zone === 'editor'));
+    const editorGroups = this.api.groups.filter((group) => this.isEditorGroup(group));
     if (zen) {
       this.zenHidden = this.api.groups.filter((group) => group.api.location.type === 'grid' && !editorGroups.includes(group) && group.api.isVisible);
       this.zenHidden.forEach((group) => group.api.setVisible(false));
@@ -316,6 +338,7 @@ export class Dock {
     await Promise.all(detached.map((panel) => dockBack(panel)));
     await clearLayout();
     this.setZen(false);
+    const open = filePanels().map((panel) => panel.params as unknown as FileParams);
     this.restoring = true;
     try {
       this.buildDefault(new Set());
@@ -323,5 +346,6 @@ export class Dock {
       this.restoring = false;
     }
     this.sync();
+    for (const { path, preview } of open) void openFile(path, { preview });
   }
 }

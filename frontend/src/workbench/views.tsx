@@ -1,5 +1,7 @@
-import { Bug, Files, GitBranch, ListTree, MessageSquare, Search, SquareTerminal, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Bug, GitBranch, ListTree, MessageSquare, SquareTerminal, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
+import { Explorer } from '../features/explorer/Explorer';
+import { SearchView } from '../features/search/SearchView';
 import { EmptyState } from '../ui';
 import { Welcome } from './Welcome';
 
@@ -27,8 +29,8 @@ function placeholder(Icon: LucideIcon, title: string, stage: number): FC {
 
 const LIST: ViewDef[] = [
   { id: 'welcome', title: 'Welcome', zone: 'editor', tab: 'editor', detachable: false, Component: Welcome },
-  { id: 'explorer', title: 'Explorer', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Files, 'Explorer', 2) },
-  { id: 'search', title: 'Search', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Search, 'Search', 2) },
+  { id: 'explorer', title: 'Explorer', zone: 'sidebar', tab: 'panel', detachable: true, Component: Explorer },
+  { id: 'search', title: 'Search', zone: 'sidebar', tab: 'panel', detachable: true, Component: SearchView },
   { id: 'scm', title: 'Source Control', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(GitBranch, 'Source Control', 4) },
   { id: 'debug', title: 'Run and Debug', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Bug, 'Run and Debug', 7) },
   { id: 'terminal', title: 'Terminal', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(SquareTerminal, 'Terminal', 3) },

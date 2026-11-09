@@ -3,8 +3,6 @@ package settings
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -67,13 +65,41 @@ func (s *Service) ServiceStartup(_ context.Context, _ application.ServiceOptions
 	if err := watcher.Add(s.dir); err != nil {
 		return fmt.Errorf("watch %s: %w", s.dir, err)
 	}
-	if dir := s.workspaceSettingsDir(); dir != "" {
-		if err := watcher.Add(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			slog.Warn("watch workspace settings", "dir", dir, "err", err)
-		}
-	}
+	s.mu.Lock()
+	dir := s.workspaceSettingsDir()
+	s.mu.Unlock()
+	s.watchWorkspace(dir)
 	logx.Go("settings.watch", s.watch)
 	return nil
+}
+
+func (s *Service) watchWorkspace(dir string) {
+	if dir == "" {
+		return
+	}
+	if err := s.watcher.Add(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.Warn("watch workspace settings", "dir", dir, "err", err)
+	}
+}
+
+// SetWorkspace points the workspace settings and layout at another folder.
+//
+//wails:ignore
+func (s *Service) SetWorkspace(workspace string) {
+	s.mu.Lock()
+	previous := s.workspaceSettingsDir()
+	s.workspace = workspace
+	next := s.workspaceSettingsDir()
+	s.mu.Unlock()
+	if s.watcher == nil {
+		return
+	}
+	if previous != "" {
+		if err := s.watcher.Remove(previous); err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) {
+			slog.Debug("unwatch workspace settings", "dir", previous, "err", err)
+		}
+	}
+	s.watchWorkspace(next)
 }
 
 // ServiceShutdown stops the watcher.
@@ -122,7 +148,10 @@ func (s *Service) Read() (Sources, error) {
 		return Sources{}, err
 	}
 	var workspace string
-	if dir := s.workspaceSettingsDir(); dir != "" {
+	s.mu.Lock()
+	dir := s.workspaceSettingsDir()
+	s.mu.Unlock()
+	if dir != "" {
 		if workspace, err = readOptional(filepath.Join(dir, settingsFile)); err != nil {
 			return Sources{}, err
 		}
@@ -159,7 +188,10 @@ func (s *Service) OpenUserSettings() error {
 // LoadLayout returns the saved dockview layout, preferring the workspace copy.
 // The result is empty when nothing was saved yet.
 func (s *Service) LoadLayout() (string, error) {
-	if path := s.workspaceLayoutPath(); path != "" {
+	s.mu.Lock()
+	path := s.workspaceLayoutPath()
+	s.mu.Unlock()
+	if path != "" {
 		layout, err := readOptional(path)
 		if err != nil {
 			return "", err
@@ -216,8 +248,7 @@ func (s *Service) workspaceLayoutPath() string {
 	if s.workspace == "" {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(filepath.Clean(s.workspace)))
-	return filepath.Join(s.dir, "workspaces", hex.EncodeToString(sum[:8]), layoutFile)
+	return filepath.Join(appdata.WorkspaceDir(s.dir, s.workspace), layoutFile)
 }
 
 func readOptional(path string) (string, error) {

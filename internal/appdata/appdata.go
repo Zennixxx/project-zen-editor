@@ -2,6 +2,8 @@
 package appdata
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,6 +22,13 @@ func Dir() (string, error) {
 		return "", fmt.Errorf("create data dir: %w", err)
 	}
 	return dir, nil
+}
+
+// WorkspaceDir returns where per-workspace data lives under dir. It stays out
+// of the workspace itself because this data is personal.
+func WorkspaceDir(dir, workspace string) string {
+	sum := sha256.Sum256([]byte(filepath.Clean(workspace)))
+	return filepath.Join(dir, "workspaces", hex.EncodeToString(sum[:8]))
 }
 
 // WriteFile replaces path atomically, so a crash never leaves a half-written file.

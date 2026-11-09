@@ -11,9 +11,12 @@ import (
 
 	"github.com/Zennixxx/project-zen-editor/internal/appdata"
 	_ "github.com/Zennixxx/project-zen-editor/internal/events" // registers the typed events
+	"github.com/Zennixxx/project-zen-editor/internal/fs"
 	"github.com/Zennixxx/project-zen-editor/internal/logx"
+	"github.com/Zennixxx/project-zen-editor/internal/search"
 	"github.com/Zennixxx/project-zen-editor/internal/settings"
 	"github.com/Zennixxx/project-zen-editor/internal/window"
+	"github.com/Zennixxx/project-zen-editor/internal/workspace"
 )
 
 //go:embed all:frontend/dist
@@ -36,25 +39,36 @@ func run() error {
 	}
 	defer func() { _ = logs.Close() }()
 
-	var workspace string
+	var folder string
 	if len(os.Args) > 1 {
-		workspace = os.Args[1]
+		folder = os.Args[1]
 	}
+	workspaces := workspace.New(dir, folder)
+	current := workspaces.Current()
+	config := settings.New(dir, current)
+	files := fs.New(current)
+	finder := search.New(current)
+	workspaces.OnChange(config.SetWorkspace)
+	workspaces.OnChange(files.SetRoot)
+	workspaces.OnChange(finder.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
 		Name:        "zen-editor",
 		Description: "Personal desktop code editor",
 		Services: []application.Service{
-			application.NewService(settings.New(dir, workspace)),
+			application.NewService(config),
 			application.NewService(windows),
+			application.NewService(workspaces),
+			application.NewService(files),
+			application.NewService(finder),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},
 	})
 	window.Open(windows, app)
 
-	slog.Info("starting", "workspace", workspace)
+	slog.Info("starting", "workspace", current)
 	if err := app.Run(); err != nil {
 		return fmt.Errorf("run app: %w", err)
 	}

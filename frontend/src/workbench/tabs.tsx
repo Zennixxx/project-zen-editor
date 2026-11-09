@@ -1,5 +1,9 @@
-import { AppWindow, PictureInPicture2, X } from 'lucide-react';
+import { AppWindow, Columns2, Pin, PictureInPicture2, X } from 'lucide-react';
 import type { IDockviewHeaderActionsProps, IDockviewPanelHeaderProps } from 'dockview-react';
+import { useDocs } from '../features/editor/documents';
+import { closePanel, FILE_PREFIX, makePermanent, showTabMenu, splitActive, type FileParams } from '../features/editor/editors';
+import { fileIconUrl } from '../icons/fileIcons';
+import { cn } from '../ui';
 import { getDock } from './dockInstance';
 import { VIEWS } from './views';
 
@@ -22,12 +26,75 @@ export function EditorTab({ api }: IDockviewPanelHeaderProps) {
   );
 }
 
+export function FileTab({ api, params }: IDockviewPanelHeaderProps<FileParams>) {
+  const dirty = useDocs((state) => state.docs[params.path]?.dirty ?? false);
+  const deleted = useDocs((state) => state.docs[params.path]?.deleted ?? false);
+  const panel = () => getDock()?.api.getPanel(api.id);
+
+  return (
+    <div
+      className="wb-tab flex h-full items-center gap-1.5 pr-1.5 pl-3"
+      title={params.path}
+      onDoubleClick={() => {
+        const current = panel();
+        if (current) makePermanent(current);
+      }}
+      onAuxClick={(event) => {
+        const current = panel();
+        if (event.button === 1 && current) void closePanel(current);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        const current = panel();
+        if (current) showTabMenu(current, event.clientX, event.clientY);
+      }}
+    >
+      <img src={fileIconUrl(api.title ?? '')} alt="" className="size-4 shrink-0" />
+      <span className={cn('whitespace-nowrap', params.preview && 'italic', deleted && 'line-through')}>{api.title}</span>
+      {params.pinned ? (
+        <Pin size={12} className="text-descriptionForeground mx-1" />
+      ) : (
+        <button
+          type="button"
+          title="Close"
+          className="wb-tab-close flex size-5 items-center justify-center rounded"
+          data-dirty={dirty || undefined}
+          onClick={(event) => {
+            event.stopPropagation();
+            const current = panel();
+            if (current) void closePanel(current);
+          }}
+        >
+          {dirty ? <span className="wb-dirty-dot size-2 rounded-full" /> : <X size={13} />}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function PanelTab({ api }: IDockviewPanelHeaderProps) {
   return <div className="wb-tab wb-tab-panel flex h-full items-center px-3 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase">{api.title}</div>;
 }
 
 /** Group actions for the active view: float it or move it into its own window. */
 export function HeaderActions({ activePanel }: IDockviewHeaderActionsProps) {
+  if (activePanel?.id.startsWith(FILE_PREFIX)) {
+    return (
+      <div className="text-descriptionForeground flex h-full items-center gap-1 px-2">
+        <button
+          type="button"
+          title="Split Editor Right"
+          className="wb-iconbtn"
+          onClick={() => {
+            activePanel.api.setActive();
+            splitActive();
+          }}
+        >
+          <Columns2 size={14} />
+        </button>
+      </div>
+    );
+  }
   const view = activePanel ? VIEWS[activePanel.id] : undefined;
   if (!view?.detachable || !activePanel) return null;
   return (

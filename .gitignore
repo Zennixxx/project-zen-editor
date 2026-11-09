@@ -52,6 +52,9 @@ design/node_modules/*
 design/screenshots/
 backend/bin/*
 backend/obj/*
+# Generated from material-icon-theme by frontend/scripts/gen-icons.mjs
+frontend/public/material-icons/
+frontend/src/icons/generated.ts
 # Wails tooling
 .task/
 .wails/
