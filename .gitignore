@@ -12,6 +12,7 @@ dist/
 *.tsbuildinfo
 
 # Wails
+!frontend/dist/
 frontend/dist/*
 !frontend/dist/.gitkeep
 
@@ -51,3 +52,6 @@ design/node_modules/*
 design/screenshots/
 backend/bin/*
 backend/obj/*
+# Wails tooling
+.task/
+.wails/

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=zen-editor
+Comment=Personal desktop code editor
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/zen-editor %u
+Terminal=false
+Type=Application
+Icon=zen-editor
+Categories=Utility;
+StartupWMClass=zen-editor
+
+ 

@@ -1,0 +1,120 @@
+@custom-variant hover (&:is(:hover, [data-force~='hover']));
+@custom-variant active (&:is(:active, [data-force~='active']));
+@custom-variant focus-visible (&:is(:focus-visible, [data-force~='focus']));
+
+@theme inline {
+  --radius-*: initial;
+  --radius-sm: var(--zen-radius-sm);
+  --radius-md: var(--zen-radius-md);
+  --radius-lg: var(--zen-radius-lg);
+
+  --shadow-*: initial;
+  --shadow-menu: var(--zen-shadow-menu);
+  --shadow-float: var(--zen-shadow-float);
+  --shadow-dialog: var(--zen-shadow-dialog);
+  --shadow-popout: var(--zen-shadow-popout);
+  --shadow-palette: var(--zen-shadow-palette);
+
+  /* UI type scale: 11 / 12 / 13 / 14 / 16 / 20 px */
+  --text-*: initial;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+
+  --default-transition-duration: var(--zen-motion-fast);
+  --default-transition-timing-function: var(--zen-ease);
+  --duration-normal: var(--zen-motion-normal);
+
+  --font-sans: var(--zen-font-ui);
+  --font-mono: var(--zen-font-code);
+  --spacing-titlebar: var(--zen-size-titlebar);
+  --spacing-tab: var(--zen-size-tab);
+  --spacing-row: var(--zen-size-listRow);
+  --spacing-statusbar: var(--zen-size-statusbar);
+  --spacing-activitybar: var(--zen-size-activitybar);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--zen-canvas-background);
+    color: var(--zen-foreground);
+    font-family: var(--zen-font-ui);
+    font-size: var(--zen-font-size-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--zen-panel-border);
+  }
+
+  ::selection {
+    background: var(--zen-editor-selectionBackground);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--zen-scrollbarSlider-hoverBackground) transparent;
+  }
+
+  :focus-visible,
+  [data-force~='focus'] {
+    outline: 1px solid var(--zen-focusBorder);
+    outline-offset: -1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --zen-motion-fast: 0ms;
+      --zen-motion-normal: 0ms;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--zen-scrollbarSlider-background);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--zen-radius-md);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--zen-scrollbarSlider-hoverBackground);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--zen-scrollbarSlider-activeBackground);
+    background-clip: content-box;
+  }
+}
+
+@keyframes zen-slide {
+  from {
+    left: -33%;
+  }
+  to {
+    left: 100%;
+  }
+}

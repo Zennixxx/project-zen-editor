@@ -1,0 +1,42 @@
+import { Bug, Files, GitBranch, ListTree, MessageSquare, Search, SquareTerminal, TriangleAlert, type LucideIcon } from 'lucide-react';
+import type { FC } from 'react';
+import { EmptyState } from '../ui';
+import { Welcome } from './Welcome';
+
+export type Zone = 'sidebar' | 'panel' | 'agent' | 'editor';
+
+export interface ViewDef {
+  id: string;
+  title: string;
+  /** Where the view lives by default and returns to. */
+  zone: Zone;
+  tab: 'editor' | 'panel';
+  detachable: boolean;
+  Component: FC;
+}
+
+function placeholder(Icon: LucideIcon, title: string, stage: number): FC {
+  return function Placeholder() {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <EmptyState icon={<Icon size={24} />} title={title} description={`Arrives in Stage ${stage}.`} />
+      </div>
+    );
+  };
+}
+
+const LIST: ViewDef[] = [
+  { id: 'welcome', title: 'Welcome', zone: 'editor', tab: 'editor', detachable: false, Component: Welcome },
+  { id: 'explorer', title: 'Explorer', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Files, 'Explorer', 2) },
+  { id: 'search', title: 'Search', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Search, 'Search', 2) },
+  { id: 'scm', title: 'Source Control', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(GitBranch, 'Source Control', 4) },
+  { id: 'debug', title: 'Run and Debug', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Bug, 'Run and Debug', 7) },
+  { id: 'terminal', title: 'Terminal', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(SquareTerminal, 'Terminal', 3) },
+  { id: 'problems', title: 'Problems', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(TriangleAlert, 'Problems', 5) },
+  { id: 'output', title: 'Output', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(ListTree, 'Output', 5) },
+  { id: 'agent', title: 'AI Agent', zone: 'agent', tab: 'panel', detachable: true, Component: placeholder(MessageSquare, 'AI Agent', 6) },
+];
+
+export const VIEWS: Record<string, ViewDef> = Object.fromEntries(LIST.map((view) => [view.id, view]));
+
+export const viewsInZone = (zone: Zone): ViewDef[] => LIST.filter((view) => view.zone === zone);

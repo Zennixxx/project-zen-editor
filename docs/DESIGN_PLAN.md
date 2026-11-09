@@ -450,21 +450,21 @@ Groups: base (`foreground`, `focusBorder`, `widget.shadow`) · titlebar · activ
 
 **D5 DoD:** screenshots for every screen exist · decision log is complete · provisional editor metrics are listed as tokens · Stage 1 can import tokens and primitives without changes
 
-**D5 status: done. The design is frozen** (2026-11-09): the owner reviewed all screens. Only the provisional editor metrics below stay open until the Stage 0 spike.
+**D5 status: done. The design is frozen** (2026-11-09): the owner reviewed all screens. The Stage 0 spike measured the editor metrics below on real Monaco; only the diff widths wait for Stage 4.
 
 **What exists**
 - `scripts/export-screenshots.mjs` (needs a dev server on port 5173) writes 452 PNGs to `design/screenshots/<width>-ui<size>/`: 113 routes in 4 variants, 95 MB in total. The run fails on any page or console error; the last run had none. Scrolling screens (`components`, `token-swatches`) show only their first window
 - `theme/editorMetrics.ts` holds the provisional metrics below; `rootCss.ts` emits them as CSS variables, and `CodeView` and `DiffView` read only those variables
 - `theme/base.css` holds the Tailwind mappings, custom variants and base styles that were in `src/index.css`, so `theme/` and `ui/` no longer depend on anything outside them
 
-| Provisional metric | CSS variable | Value |
+| Editor metric | CSS variable | Value |
 |---|---|---|
 | `lineHeight` | `--zen-code-line-height` | 1.5 |
 | `fontSmoothing` | `--zen-code-font-smoothing` | `antialiased` (no effect on Windows; compare real text rendering in the spike) |
-| `gutterWidth` | `--zen-code-gutter-width` | 56 px |
-| `glyphMarginWidth` | `--zen-code-glyph-margin-width` | 16 px |
-| `minimapWidth` | `--zen-code-minimap-width` | 64 px |
-| `minimapLineHeight` | `--zen-code-minimap-line-height` | 3 px |
+| `gutterWidth` | `--zen-code-gutter-width` | 72 px (glyph margin 21 + line numbers 25 + decorations and folding 26, with `lineNumbersMinChars: 3`) |
+| `glyphMarginWidth` | `--zen-code-glyph-margin-width` | 21 px (equals the line height in Monaco) |
+| `minimapWidth` | `--zen-code-minimap-width` | 64 px (`minimap.maxColumn: 64`, editors at least about 600 px wide) |
+| `minimapLineHeight` | `--zen-code-minimap-line-height` | 2 px |
 | `diffLineNumberWidth` | `--zen-code-diff-line-number-width` | 40 px |
 | `diffSignWidth` | `--zen-code-diff-sign-width` | 16 px |
 

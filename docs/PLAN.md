@@ -93,13 +93,13 @@ project-zen-editor/
 │   ├── lsp/         # server config, launch, framing, restart, workspace/configuration
 │   ├── tasks/       # run code (python/dotnet), tasks.json
 │   ├── agent/       # genai client, model capability map, tool loop, checkpoints, history
-│   ├── settings/    # user (%APPDATA%\zen-editor) + workspace (.zen/), JSON Schema, keyring
+│   ├── settings/    # user (%APPDATA%zen-editor) + workspace (.zen/), JSON Schema, keyring
 │   └── logx/        # slog → file, panic recovery in goroutines
 └── frontend/src/
     ├── services/    # the ONLY layer that knows about Wails
     ├── workbench/   # dockview, ActivityBar, StatusBar, titlebar, layout persistence
     ├── features/    # explorer/ editor/ terminal/ scm/ search/ agent/ problems/ tasks/
-    ├── commands/    # command registry, palette (cmdk), keybindings + when-contexts
+    ├── commands/    # command registry, palette (QuickPick from Stage D), keybindings + when-contexts
     ├── icons/       # generated material-icon-theme mapping
     ├── theme/       # tokens → CSS variables + Monaco theme
     ├── ui/          # UI primitives (Button, Input, Menu, Dialog, …) from Stage D
@@ -127,6 +127,8 @@ Full plan: [DESIGN_PLAN.md](DESIGN_PLAN.md)
 - GitHub Actions: `go test`, `golangci-lint`, `tsc --noEmit`, ESLint, Vitest
 - **monaco-vscode-api spike** (1–2 days): Vite config, workers, TextMate highlighting, the `Zen Dark` theme. Confirms the provisional editor metrics from Stage D. Done before the main editor work
 
+Notes: `frontend/` stays on TypeScript 6.0 because typescript-eslint does not support 7 yet. JSON Schema for settings moves to Stage 8 and the keyring to Stage 6, where they are first used. `ZEN_REMOTE_DEBUG_PORT` opens the WebView2 debug port so UI tests can drive the real app. The spike runs at `/?spike=monaco`.
+
 **DoD:** CI is green · `wails3 dev` opens a window · logs are written to a file · the spike highlights `.py`/`.cs`/`.toml` in Monaco · editor metrics are compared with the mockups and the tokens updated
 
 ### Stage 1 — Workbench and Layout
@@ -139,6 +141,8 @@ Full plan: [DESIGN_PLAN.md](DESIGN_PLAN.md)
 - Command registry, **Command Palette** (Ctrl+Shift+P), keybindings with `when`-contexts (`editorFocus`, `terminalFocus`, …)
 - Move `theme/`, `ui/` and the shell from `design/` into `frontend/src/`
 - Dark theme (`Zen Dark`, Graphite) with accent color and `workbench.colorCustomizations`: one token set → CSS variables + editor theme (see DESIGN_PLAN.md)
+
+Notes: the sidebar shows one activity at a time, matching the Stage D single-tab header. Closing a popout returns its view to the main window. Dropping a tab outside the window detaches it. The saved layout is in `%APPDATA%zen-editor`; the per-workspace copy is keyed by the folder passed on the command line until Stage 2 adds Open Folder.
 
 **DoD:** a view can be dragged into any zone and into a separate window · layout and windows are restored after restart · commands work from the palette and via shortcuts
 
