@@ -241,19 +241,9 @@
   box-shadow: inset 0 2px 0 var(--zen-editorWidget-border);
 }
 
-/* Active island: soft accent outline drawn above the content, below drop overlays. */
+/* Containing block for the static drop targets that S1.4 portals into a group. */
 .zen-dv .dv-groupview {
   position: relative;
-}
-
-.zen-dv .dv-groupview.dv-active-group::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  border: 1px solid color-mix(in srgb, var(--zen-focusBorder) 55%, transparent);
-  border-radius: inherit;
-  pointer-events: none;
 }
 
 .wb-tab-close {

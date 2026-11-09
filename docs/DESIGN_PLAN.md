@@ -180,7 +180,7 @@ custom titlebar · activity bar · Explorer with git decorations · two editor g
 
 Limitations, to carry into Stage 1:
 - Sidebar and editor islands get different backgrounds through `:has(.wb-side)`, which needs Chromium/WebView2 (fine for Wails)
-- No active-island indicator out of the box; it is done with custom CSS (a `::after` outline on `.dv-active-group`, see `shell/workbench.css`)
+- No active-island indicator out of the box; the active group is shown only by the accent line on its tab (decision #16)
 - The floating group keeps dockview's 22 px titlebar strip
 - The tab overflow dropdown is not restyled
 - `initialWidth` / `initialHeight` are ignored for root-level panels; sizes are set with `panel.api.setSize()` after adding
@@ -200,7 +200,7 @@ Limitations, to carry into Stage 1:
 
 Notes behind the scores: A has the clearest active-group signal (accent line on the tab) and is the densest. B has the strongest hierarchy and the nicest AI island but loses about 16 px per axis to gaps and has no active-island signal yet. C uses the accent so rarely that accent choice barely shows.
 
-**Decision:** the hybrid "B islands + A's accent line on the active tab + C's status bar toggles" (decision #1). Final shape: tool-window strip on the canvas, rectangular tabs with a 2 px accent line (muted in groups without focus), dock toggles on the left of the status bar and also in the titlebar, no borders between islands. The active island has a soft 1 px accent outline (accent at 55 % opacity) that follows the island radius and stays below drop overlays.
+**Decision:** the hybrid "B islands + A's accent line on the active tab + C's status bar toggles" (decision #1). Final shape: tool-window strip on the canvas, rectangular tabs with a 2 px accent line (muted in groups without focus), dock toggles on the left of the status bar and also in the titlebar, no borders between islands. The active island has no outline; the accent line on its tab is the only signal (decision #16).
 
 ---
 
@@ -450,10 +450,10 @@ Groups: base (`foreground`, `focusBorder`, `widget.shadow`) · titlebar · activ
 
 **D5 DoD:** screenshots for every screen exist · decision log is complete · provisional editor metrics are listed as tokens · Stage 1 can import tokens and primitives without changes
 
-**D5 status:** all DoD items are met; the freeze waits for the owner's review of the screens (open since D3).
+**D5 status: done. The design is frozen** (2026-11-09): the owner reviewed all screens. Only the provisional editor metrics below stay open until the Stage 0 spike.
 
 **What exists**
-- `scripts/export-screenshots.mjs` (needs a dev server on port 5199) writes 452 PNGs to `design/screenshots/<width>-ui<size>/`: 113 routes in 4 variants, 95 MB in total. The run fails on any page or console error; the last run had none. Scrolling screens (`components`, `token-swatches`) show only their first window
+- `scripts/export-screenshots.mjs` (needs a dev server on port 5173) writes 452 PNGs to `design/screenshots/<width>-ui<size>/`: 113 routes in 4 variants, 95 MB in total. The run fails on any page or console error; the last run had none. Scrolling screens (`components`, `token-swatches`) show only their first window
 - `theme/editorMetrics.ts` holds the provisional metrics below; `rootCss.ts` emits them as CSS variables, and `CodeView` and `DiffView` read only those variables
 - `theme/base.css` holds the Tailwind mappings, custom variants and base styles that were in `src/index.css`, so `theme/` and `ui/` no longer depend on anything outside them
 
@@ -520,4 +520,5 @@ Fixed during the review: S7.1 empty state buttons were cut off by the sidebar (`
 | 13 | Theme customization | Accent only · accent + token overrides | Accent + any token in `settings.json`, using VS Code color IDs | Familiar `workbench.colorCustomizations` shape; keeps VS Code theme import simple | 2026-11-09 |
 | 14 | Contrast targets | WCAG AA on all pairs · relaxed secondary UI | Text 4.5:1; line numbers and gitignored names 3:1; input and checkbox borders unchecked | Reaching 3:1 on input borders would change the Hybrid look (D4) | 2026-11-09 |
 | 15 | Editor metrics | Freeze in D5 · confirm on Monaco | Provisional tokens in `theme/editorMetrics.ts`, confirmed in the Stage 0 spike | Shiki mockups cannot prove Monaco metrics | 2026-11-09 |
+| 16 | Active island signal | Accent outline around the island · accent line on the tab only | Accent line on the tab only | Chosen by the owner: the outline around the whole island on every click was distracting | 2026-11-09 |
 

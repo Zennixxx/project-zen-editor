@@ -1,10 +1,10 @@
 // Exports every gallery route to screenshots/<width>-ui<size>/ from a running dev server
-// (BASE_URL, default http://localhost:5199). Uses the installed Edge, so no browser download is needed.
+// (BASE_URL, default http://localhost:5173). Uses the installed Edge, so no browser download is needed.
 import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:5199';
+const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const OUT = fileURLToPath(new URL('../screenshots/', import.meta.url));
 const VARIANTS = [
   { preset: '1366', width: 1366, height: 768, uiSize: 12 },

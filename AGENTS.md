@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal desktop code editor. Plans: [PLAN.md](PLAN.md) (stages), [DESIGN_PLAN.md](DESIGN_PLAN.md) (Stage D mockups).
+Personal desktop code editor. Plans: [PLAN.md](docs/PLAN.md) (stages), [DESIGN_PLAN.md](docs/DESIGN_PLAN.md) (Stage D mockups).
 Stack: Wails v3 (Go) · React 19 + Vite + TS · Tailwind v4 · Zustand · dockview · monaco-vscode-api · xterm.js. Windows first.
 
 ## Communication (save tokens)
