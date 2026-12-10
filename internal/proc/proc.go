@@ -55,7 +55,7 @@ func Start(ctx context.Context, name string, args []string, opts Options) (*Proc
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start %s: %w", name, err)
 	}
-	t, err := adopt(cmd)
+	t, err := adopt(cmd.Process.Pid)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()

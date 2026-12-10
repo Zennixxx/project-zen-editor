@@ -10,5 +10,7 @@ export type {
     SearchFile,
     SearchMatch,
     SearchResultsData,
+    TerminalDataData,
+    TerminalExitData,
     ViewDockedData
 } from "./models.js";

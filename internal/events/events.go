@@ -21,6 +21,12 @@ const (
 	OpenEditor = "editor:open"
 	// EditorMoved is sent by popout views after renaming or moving files.
 	EditorMoved = "editor:moved"
+	// TerminalData streams a chunk of terminal output.
+	TerminalData = "terminal:data"
+	// TerminalExit reports that a terminal's process ended.
+	TerminalExit = "terminal:exit"
+	// TerminalChanged fires when terminals are created, killed, renamed or exit.
+	TerminalChanged = "terminal:changed"
 )
 
 // ViewDockedData identifies the view that returns to the main window.
@@ -84,6 +90,19 @@ type EditorMovedData struct {
 	Moves []MovedPath `json:"moves"`
 }
 
+// TerminalDataData is one chunk of output. Seq counts chunks of a session from 1.
+type TerminalDataData struct {
+	ID   string `json:"id"`
+	Seq  uint64 `json:"seq"`
+	Data string `json:"data"`
+}
+
+// TerminalExitData is the exit code of a terminal's process.
+type TerminalExitData struct {
+	ID   string `json:"id"`
+	Code int    `json:"code"`
+}
+
 func init() {
 	application.RegisterEvent[EditorMovedData](EditorMoved)
 	application.RegisterEvent[application.Void](SettingsChanged)
@@ -93,4 +112,7 @@ func init() {
 	application.RegisterEvent[SearchResultsData](SearchResults)
 	application.RegisterEvent[SearchDoneData](SearchDone)
 	application.RegisterEvent[OpenEditorData](OpenEditor)
+	application.RegisterEvent[TerminalDataData](TerminalData)
+	application.RegisterEvent[TerminalExitData](TerminalExit)
+	application.RegisterEvent[application.Void](TerminalChanged)
 }

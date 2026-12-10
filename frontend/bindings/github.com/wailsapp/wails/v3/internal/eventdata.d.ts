@@ -18,6 +18,9 @@ declare module "@wailsio/runtime" {
             "search:done": events$0.SearchDoneData;
             "search:results": events$0.SearchResultsData;
             "settings:changed": void;
+            "terminal:changed": void;
+            "terminal:data": events$0.TerminalDataData;
+            "terminal:exit": events$0.TerminalExitData;
             "window:view-docked": events$0.ViewDockedData;
             "workspace:changed": void;
         }

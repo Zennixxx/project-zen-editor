@@ -15,6 +15,7 @@ import (
 	"github.com/Zennixxx/project-zen-editor/internal/logx"
 	"github.com/Zennixxx/project-zen-editor/internal/search"
 	"github.com/Zennixxx/project-zen-editor/internal/settings"
+	"github.com/Zennixxx/project-zen-editor/internal/terminal"
 	"github.com/Zennixxx/project-zen-editor/internal/window"
 	"github.com/Zennixxx/project-zen-editor/internal/workspace"
 )
@@ -48,9 +49,11 @@ func run() error {
 	config := settings.New(dir, current)
 	files := fs.New(current)
 	finder := search.New(current)
+	terminals := terminal.New(current)
 	workspaces.OnChange(config.SetWorkspace)
 	workspaces.OnChange(files.SetRoot)
 	workspaces.OnChange(finder.SetRoot)
+	workspaces.OnChange(terminals.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
@@ -62,6 +65,7 @@ func run() error {
 			application.NewService(workspaces),
 			application.NewService(files),
 			application.NewService(finder),
+			application.NewService(terminals),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},

@@ -67,6 +67,10 @@ export function InlineRenameInput({ defaultValue, onCommit, onCancel, error, cla
     <input
       ref={ref}
       defaultValue={defaultValue}
+      spellCheck={false}
+      autoCorrect="off"
+      autoCapitalize="off"
+      autoComplete="off"
       aria-invalid={error || undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onCommit?.(e.currentTarget.value);

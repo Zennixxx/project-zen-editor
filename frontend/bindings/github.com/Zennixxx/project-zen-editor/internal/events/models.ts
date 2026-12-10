@@ -74,6 +74,23 @@ export interface SearchResultsData {
 }
 
 /**
+ * TerminalDataData is one chunk of output. Seq counts chunks of a session from 1.
+ */
+export interface TerminalDataData {
+    "id": string;
+    "seq": number;
+    "data": string;
+}
+
+/**
+ * TerminalExitData is the exit code of a terminal's process.
+ */
+export interface TerminalExitData {
+    "id": string;
+    "code": number;
+}
+
+/**
  * ViewDockedData identifies the view that returns to the main window.
  */
 export interface ViewDockedData {

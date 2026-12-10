@@ -8,6 +8,7 @@ import { DiffPanel } from '../features/editor/DiffPanel';
 import type { FileParams } from '../features/editor/editors';
 import { FilePanel } from '../features/editor/FilePanel';
 import { QuickOpen } from '../features/search/QuickOpen';
+import { registerTerminalCommands } from '../features/terminal/commands';
 import { EVENTS, onEvent } from '../services/events';
 import { useLayout } from '../store/layout';
 import { Kbd } from '../ui';
@@ -74,7 +75,7 @@ export function Workbench() {
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), trackFocusContext()];
+    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), trackFocusContext()];
     return () => disposers.forEach((dispose) => dispose());
   }, []);
 

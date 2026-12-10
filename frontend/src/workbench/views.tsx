@@ -1,7 +1,8 @@
-import { Bug, GitBranch, ListTree, MessageSquare, SquareTerminal, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Bug, GitBranch, ListTree, MessageSquare, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
 import { Explorer } from '../features/explorer/Explorer';
 import { SearchView } from '../features/search/SearchView';
+import { TerminalView } from '../features/terminal/TerminalView';
 import { EmptyState } from '../ui';
 import { Welcome } from './Welcome';
 
@@ -33,7 +34,7 @@ const LIST: ViewDef[] = [
   { id: 'search', title: 'Search', zone: 'sidebar', tab: 'panel', detachable: true, Component: SearchView },
   { id: 'scm', title: 'Source Control', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(GitBranch, 'Source Control', 4) },
   { id: 'debug', title: 'Run and Debug', zone: 'sidebar', tab: 'panel', detachable: true, Component: placeholder(Bug, 'Run and Debug', 7) },
-  { id: 'terminal', title: 'Terminal', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(SquareTerminal, 'Terminal', 3) },
+  { id: 'terminal', title: 'Terminal', zone: 'panel', tab: 'panel', detachable: true, Component: TerminalView },
   { id: 'problems', title: 'Problems', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(TriangleAlert, 'Problems', 5) },
   { id: 'output', title: 'Output', zone: 'panel', tab: 'panel', detachable: true, Component: placeholder(ListTree, 'Output', 5) },
   { id: 'agent', title: 'AI Agent', zone: 'agent', tab: 'panel', detachable: true, Component: placeholder(MessageSquare, 'AI Agent', 6) },

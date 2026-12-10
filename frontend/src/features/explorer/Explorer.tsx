@@ -1,6 +1,5 @@
 import { ChevronsDownUp, FilePlus, FolderOpen, FolderPlus, RefreshCw, SquareTerminal } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { executeCommand } from '../../commands/registry';
 import { fileIconUrl, folderIconUrl } from '../../icons/fileIcons';
 import { readConfig } from '../../store/config';
 import { SIZES } from '../../theme/sizes';
@@ -8,6 +7,7 @@ import { openContextMenu } from '../../store/overlays';
 import { useSettings } from '../../store/settings';
 import { folderName, pickAndOpenFolder, useWorkspace } from '../../store/workspace';
 import { Button, EmptyState, IconButton, InlineRenameInput, TreeRow, type MenuEntry } from '../../ui';
+import { openTerminalAt } from '../terminal/commands';
 import { clipboardPaste, clipboardPut, commitCreate, commitRename, copyPaths, deleteSelection, dropEntries, openInEditor, reveal, selectedPaths, startCreate } from './actions';
 import { compileGlobs } from './glob';
 import { collapseAll, flattenTree, parentOf, refreshExplorer, setExpanded, startExplorer, useExplorer, type Row } from './store';
@@ -55,7 +55,7 @@ function rowMenu(row: Row | null, folder: string, rows: Row[]): MenuEntry[] {
     { label: 'New Folder…', onSelect: () => startCreate(true, dir) },
   ];
   const target = row?.entry.path ?? folder;
-  const terminal: MenuEntry = { label: 'Open in Terminal', icon: <SquareTerminal size={13} />, onSelect: () => executeCommand('workbench.view.terminal') };
+  const terminal: MenuEntry = { label: 'Open in Terminal', icon: <SquareTerminal size={13} />, onSelect: () => void openTerminalAt(dir) };
   const revealItem: MenuEntry = { label: 'Reveal in File Explorer', shortcut: 'Shift+Alt+R', onSelect: () => reveal(target) };
   if (!row) {
     return [

@@ -39,6 +39,21 @@ export const SearchResults = "search:results";
 export const SettingsChanged = "settings:changed";
 
 /**
+ * Name of the custom event "terminal:changed".
+ */
+export const TerminalChanged = "terminal:changed";
+
+/**
+ * Name of the custom event "terminal:data".
+ */
+export const TerminalData = "terminal:data";
+
+/**
+ * Name of the custom event "terminal:exit".
+ */
+export const TerminalExit = "terminal:exit";
+
+/**
  * Name of the custom event "window:view-docked".
  */
 export const WindowViewDocked = "window:view-docked";

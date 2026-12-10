@@ -1,5 +1,14 @@
 import { Events } from '@wailsio/runtime';
-import type { EditorMovedData, FilesChangedData, OpenEditorData, SearchDoneData, SearchFile, SearchResultsData } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/events';
+import type {
+  EditorMovedData,
+  FilesChangedData,
+  OpenEditorData,
+  SearchDoneData,
+  SearchFile,
+  SearchResultsData,
+  TerminalDataData,
+  TerminalExitData,
+} from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/events';
 import { isDesktop } from './runtime';
 
 export type { EditorMovedData, OpenEditorData, SearchFile };
@@ -14,6 +23,9 @@ export const EVENTS = {
   searchDone: 'search:done',
   editorOpen: 'editor:open',
   editorMoved: 'editor:moved',
+  terminalData: 'terminal:data',
+  terminalExit: 'terminal:exit',
+  terminalChanged: 'terminal:changed',
 } as const;
 
 export interface EventPayloads {
@@ -25,6 +37,9 @@ export interface EventPayloads {
   [EVENTS.searchDone]: SearchDoneData;
   [EVENTS.editorOpen]: OpenEditorData;
   [EVENTS.editorMoved]: EditorMovedData;
+  [EVENTS.terminalData]: TerminalDataData;
+  [EVENTS.terminalExit]: TerminalExitData;
+  [EVENTS.terminalChanged]: undefined;
 }
 
 /** Subscribes to a backend event and returns the unsubscribe function. */

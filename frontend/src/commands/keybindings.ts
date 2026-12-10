@@ -65,6 +65,16 @@ export function formatKey(key: string): string {
     .join(' ');
 }
 
+// Keys the shell needs (Ctrl+N/P history, Ctrl+K kill-line, Ctrl+W...) stay with the terminal; only these leave it.
+const TERMINAL_ESCAPES: ReadonlySet<string> = new Set(['f1', 'ctrl+j', 'ctrl+b', 'ctrl+alt+b', 'ctrl+`', 'escape escape']);
+
+/** Whether a binding still fires while a terminal has the keyboard focus. */
+export function escapesTerminal(binding: Keybinding): boolean {
+  if (binding.when?.includes('terminalFocus')) return true;
+  if (TERMINAL_ESCAPES.has(binding.key)) return true;
+  return (binding.key.split(' ')[0] ?? '').split('+').includes('shift');
+}
+
 export type PressResult = { kind: 'run'; command: string } | { kind: 'chord' } | { kind: 'none' };
 
 /** Matches strokes against bindings. Later bindings win, so user bindings can be appended. */
@@ -81,7 +91,8 @@ export class KeybindingResolver {
     const hadPending = this.pending !== null;
     this.pending = null;
 
-    const active = this.bindings.filter((binding) => evaluateWhen(binding.when, context));
+    const inTerminal = Boolean(context.terminalFocus);
+    const active = this.bindings.filter((binding) => evaluateWhen(binding.when, context) && (!inTerminal || escapesTerminal(binding)));
     for (let i = active.length - 1; i >= 0; i -= 1) {
       const binding = active[i];
       if (binding?.key === sequence) return { kind: 'run', command: binding.command };

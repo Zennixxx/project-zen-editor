@@ -29,7 +29,8 @@ export function trackFocusContext(): () => void {
       sidebarFocus: zone === 'sidebar',
       panelFocus: zone === 'panel',
       agentFocus: zone === 'agent',
-      terminalFocus: id === 'terminal',
+      // Only the xterm itself counts, not the tab strip or the find box of the same view.
+      terminalFocus: id === 'terminal' && target instanceof Element && target.closest('.xterm') !== null,
       inputFocus: !inMonaco && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement),
     });
   };

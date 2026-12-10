@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKey, KeybindingResolver, strokeOf } from './keybindings';
+import { escapesTerminal, formatKey, KeybindingResolver, strokeOf } from './keybindings';
 
 const event = (code: string, mods: Partial<Record<'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey', boolean>> = {}) => ({ code, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...mods });
 
@@ -58,5 +58,31 @@ describe('KeybindingResolver', () => {
     resolver.press('ctrl+k', {});
     expect(resolver.press('x', {})).toEqual({ kind: 'chord' });
     expect(resolver.press('x', {})).toEqual({ kind: 'run', command: 'other' });
+  });
+});
+
+describe('terminal focus', () => {
+  const bindings = [
+    { key: 'ctrl+n', command: 'new' },
+    { key: 'ctrl+shift+p', command: 'palette' },
+    { key: 'ctrl+f', command: 'find', when: 'terminalFocus' },
+    { key: 'ctrl+k z', command: 'zen' },
+  ];
+
+  it('lets only explicit shortcuts out of the terminal', () => {
+    const resolver = new KeybindingResolver(bindings);
+    expect(resolver.press('ctrl+n', { terminalFocus: true })).toEqual({ kind: 'none' });
+    expect(resolver.press('ctrl+k', { terminalFocus: true })).toEqual({ kind: 'none' });
+    expect(resolver.press('ctrl+shift+p', { terminalFocus: true })).toEqual({ kind: 'run', command: 'palette' });
+    expect(resolver.press('ctrl+f', { terminalFocus: true })).toEqual({ kind: 'run', command: 'find' });
+  });
+
+  it('keeps every binding outside the terminal', () => {
+    expect(new KeybindingResolver(bindings).press('ctrl+n', { terminalFocus: false })).toEqual({ kind: 'run', command: 'new' });
+  });
+
+  it('classifies bindings', () => {
+    expect(escapesTerminal({ key: 'ctrl+j', command: 'x' })).toBe(true);
+    expect(escapesTerminal({ key: 'ctrl+w', command: 'x' })).toBe(false);
   });
 });

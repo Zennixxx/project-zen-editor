@@ -9,6 +9,8 @@ export interface AppConfig {
   autoSaveDelay: number;
   /** Enabled `files.exclude` globs. */
   filesExclude: string[];
+  /** Shell id used by new terminals; empty picks the first detected shell. */
+  terminalDefaultShell: string;
 }
 
 const AUTO_SAVE: readonly string[] = ['off', 'afterDelay', 'onFocusChange', 'onWindowChange'];
@@ -32,6 +34,7 @@ export function readConfig(sources: SettingsSources): AppConfig {
   const merged = { ...user, ...workspace };
   const autoSave = merged['files.autoSave'];
   const delay = merged['files.autoSaveDelay'];
+  const shell = merged['terminal.defaultShell'];
   const exclude = { ...DEFAULT_EXCLUDE, ...booleanEntries(user['files.exclude']), ...booleanEntries(workspace['files.exclude']) };
   return {
     autoSave: typeof autoSave === 'string' && AUTO_SAVE.includes(autoSave) ? (autoSave as AutoSave) : 'off',
@@ -39,6 +42,7 @@ export function readConfig(sources: SettingsSources): AppConfig {
     filesExclude: Object.entries(exclude)
       .filter(([, enabled]) => enabled)
       .map(([glob]) => glob),
+    terminalDefaultShell: typeof shell === 'string' ? shell : '',
   };
 }
 

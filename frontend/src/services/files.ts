@@ -27,3 +27,7 @@ export async function copyText(text: string): Promise<void> {
   if (isDesktop()) await Clipboard.SetText(text);
   else await navigator.clipboard.writeText(text);
 }
+
+export async function readClipboardText(): Promise<string> {
+  return isDesktop() ? Clipboard.Text() : navigator.clipboard.readText();
+}

@@ -8,8 +8,12 @@ import (
 	"syscall"
 	"unsafe"
 
+	gopty "github.com/aymanbagabas/go-pty"
 	"golang.org/x/sys/windows"
 )
+
+// sweepAfterExit is false because the job handle closes with the process and kills the rest.
+const sweepAfterExit = false
 
 var ntResumeProcess = windows.NewLazySystemDLL("ntdll.dll").NewProc("NtResumeProcess")
 
@@ -21,21 +25,28 @@ func configure(cmd *exec.Cmd) {
 	}
 }
 
+// ConPTY children get no console window, so only CREATE_SUSPENDED is needed.
+func configurePTY(cmd *gopty.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_SUSPENDED}
+}
+
 type tree struct {
 	job windows.Handle
 }
 
-func adopt(cmd *exec.Cmd) (*tree, error) {
+func adopt(pid int) (*tree, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create job object: %w", err)
 	}
-	if err := assign(job, uint32(cmd.Process.Pid)); err != nil {
+	if err := assign(job, uint32(pid)); err != nil {
 		_ = windows.CloseHandle(job)
 		return nil, err
 	}
 	return &tree{job: job}, nil
 }
+
+func adoptPTY(pid int) (*tree, error) { return adopt(pid) }
 
 func assign(job windows.Handle, pid uint32) error {
 	// Closing the last job handle kills the tree, which also covers an editor crash.
