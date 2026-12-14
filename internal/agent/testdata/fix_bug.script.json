@@ -1,0 +1,23 @@
+[
+  {
+    "parts": [
+      {"text": "Looking at the project.", "thought": true},
+      {"functionCall": {"name": "list_dir", "args": {"path": "."}}, "thoughtSignature": "c2lnLWxpc3QtZGly"},
+      {"functionCall": {"name": "read_file", "args": {"path": "calc.go"}}}
+    ],
+    "usage": {"promptTokenCount": 120, "candidatesTokenCount": 20, "thoughtsTokenCount": 40, "totalTokenCount": 180}
+  },
+  {
+    "parts": [
+      {"functionCall": {"name": "replace_in_file", "args": {"path": "calc.go", "old": "return a - b", "new": "return a + b"}}, "thoughtSignature": "c2lnLXJlcGxhY2U="}
+    ],
+    "usage": {"promptTokenCount": 400, "candidatesTokenCount": 30, "totalTokenCount": 430}
+  },
+  {
+    "parts": [
+      {"text": "Fixed ", "thoughtSignature": ""},
+      {"text": "Add: it subtracted before.", "thoughtSignature": "c2lnLWZpbmFs"}
+    ],
+    "usage": {"promptTokenCount": 500, "candidatesTokenCount": 12, "totalTokenCount": 512}
+  }
+]

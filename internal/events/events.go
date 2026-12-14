@@ -35,6 +35,10 @@ const (
 	LSPStatus = "lsp:status"
 	// LSPProgress carries an lsp.Progress update of a server's work-done progress.
 	LSPProgress = "lsp:progress"
+	// AgentEvent streams the progress of an agent turn; the agent package registers its payload.
+	AgentEvent = "agent:event"
+	// AgentConversations fires when the list of conversations changed.
+	AgentConversations = "agent:conversations"
 )
 
 // ViewDockedData identifies the view that returns to the main window.

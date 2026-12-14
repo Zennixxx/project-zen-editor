@@ -9,6 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/Zennixxx/project-zen-editor/internal/agent"
 	"github.com/Zennixxx/project-zen-editor/internal/appdata"
 	_ "github.com/Zennixxx/project-zen-editor/internal/events" // registers the typed events
 	"github.com/Zennixxx/project-zen-editor/internal/fs"
@@ -54,12 +55,14 @@ func run() error {
 	terminals := terminal.New(current)
 	repo := git.New(current, files.Delete)
 	servers := lsp.New(current)
+	assistant := agent.New(dir, current, config, terminals)
 	workspaces.OnChange(config.SetWorkspace)
 	workspaces.OnChange(files.SetRoot)
 	workspaces.OnChange(finder.SetRoot)
 	workspaces.OnChange(terminals.SetRoot)
 	workspaces.OnChange(repo.SetRoot)
 	workspaces.OnChange(servers.SetRoot)
+	workspaces.OnChange(assistant.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
@@ -74,6 +77,7 @@ func run() error {
 			application.NewService(terminals),
 			application.NewService(repo),
 			application.NewService(servers),
+			application.NewService(assistant),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},

@@ -9,6 +9,16 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "agent:conversations".
+ */
+export const AgentConversations = "agent:conversations";
+
+/**
+ * Name of the custom event "agent:event".
+ */
+export const AgentEvent = "agent:event";
+
+/**
  * Name of the custom event "editor:moved".
  */
 export const EditorMoved = "editor:moved";

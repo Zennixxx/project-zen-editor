@@ -70,6 +70,8 @@ type session struct {
 	out  *output
 	done chan struct{} // closed once the reader goroutine is gone
 	quit chan struct{} // closed by Kill
+	// exited is closed once the process ended and its output was flushed.
+	exited chan struct{}
 }
 
 // New creates the service. root is the open workspace and may be empty.
@@ -140,31 +142,41 @@ func (s *Service) Create(opts CreateOptions) (Info, error) {
 	if cols <= 0 || rows <= 0 {
 		cols, rows = 80, 24
 	}
+	sess, err := s.start(shell, cwd, shell.Name, cols, rows)
+	if err != nil {
+		return Info{}, err
+	}
+	s.mu.Lock()
+	info := sess.info
+	s.mu.Unlock()
+	return info, nil
+}
 
-	sess := &session{done: make(chan struct{}), quit: make(chan struct{})}
+// start launches shell on a new pseudo-terminal and registers the session.
+func (s *Service) start(shell Shell, cwd, title string, cols, rows int) (*session, error) {
+	sess := &session{done: make(chan struct{}), quit: make(chan struct{}), exited: make(chan struct{})}
 	pty, err := proc.StartPTY(context.Background(), shell.Path, shell.Args, proc.PTYOptions{
 		Dir: cwd, Env: terminalEnv(), Cols: cols, Rows: rows,
 	})
 	if err != nil {
-		return Info{}, fmt.Errorf("start %s: %w", shell.Name, err)
+		return nil, fmt.Errorf("start %s: %w", shell.Name, err)
 	}
 	sess.pty = pty
 
 	s.mu.Lock()
 	s.nextID++
 	id := strconv.Itoa(s.nextID)
-	sess.info = Info{ID: id, Title: s.uniqueTitleLocked(shell.Name), ShellID: shell.ID, Cwd: cwd, Pid: pty.Pid(), Cols: cols, Rows: rows}
+	sess.info = Info{ID: id, Title: s.uniqueTitleLocked(title), ShellID: shell.ID, Cwd: cwd, Pid: pty.Pid(), Cols: cols, Rows: rows}
 	sess.out = newOutput(func(seq uint64, data string) {
 		s.emit(events.TerminalData, events.TerminalDataData{ID: id, Seq: seq, Data: data})
 	})
 	s.sessions = append(s.sessions, sess)
-	info := sess.info
 	s.mu.Unlock()
 
 	logx.Go("terminal.read", func() { sess.readLoop() })
 	logx.Go("terminal.exit", func() { s.watchExit(sess) })
 	s.emit(events.TerminalChanged)
-	return info, nil
+	return sess, nil
 }
 
 func pickShell(shells []Shell, id string) (Shell, error) {
@@ -424,6 +436,7 @@ drain:
 	sess.info.ExitCode = code
 	id := sess.info.ID
 	s.mu.Unlock()
+	close(sess.exited)
 	s.emit(events.TerminalExit, events.TerminalExitData{ID: id, Code: code})
 	s.emit(events.TerminalChanged)
 }

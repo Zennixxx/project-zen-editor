@@ -1,0 +1,53 @@
+{
+  "exclude": ["*-tts*", "*-image*", "*image-generation*", "*-live*", "*native-audio*", "*-audio*", "*computer-use*", "*robotics*", "*embedding*", "gemma-*", "*learnlm*", "*aqa*"],
+  "models": [
+    {
+      "match": "gemini-3-pro*",
+      "kind": "level",
+      "levels": ["low", "high"],
+      "default": "high"
+    },
+    {
+      "match": "gemini-3*pro*",
+      "kind": "level",
+      "levels": ["low", "medium", "high"],
+      "default": "high"
+    },
+    {
+      "match": "gemini-3*flash*",
+      "kind": "level",
+      "levels": ["minimal", "low", "medium", "high"],
+      "default": "high"
+    },
+    {
+      "match": "gemini-3*",
+      "kind": "level",
+      "levels": ["low", "high"],
+      "default": "high"
+    },
+    {
+      "match": "gemini-2.5-pro*",
+      "kind": "budget",
+      "levels": ["dynamic", "low", "medium", "high"],
+      "canDisable": false,
+      "default": "dynamic",
+      "budgets": {"low": 1024, "medium": 8192, "high": 32768}
+    },
+    {
+      "match": "gemini-2.5-flash-lite*",
+      "kind": "budget",
+      "levels": ["off", "dynamic", "low", "medium", "high"],
+      "canDisable": true,
+      "default": "off",
+      "budgets": {"low": 1024, "medium": 8192, "high": 24576}
+    },
+    {
+      "match": "gemini-2.5-flash*",
+      "kind": "budget",
+      "levels": ["off", "dynamic", "low", "medium", "high"],
+      "canDisable": true,
+      "default": "dynamic",
+      "budgets": {"low": 1024, "medium": 8192, "high": 24576}
+    }
+  ]
+}

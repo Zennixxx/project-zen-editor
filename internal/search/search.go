@@ -48,6 +48,9 @@ func (s *Service) SetRoot(root string) {
 	}
 }
 
+// Binary finds ripgrep for other packages that run it themselves.
+func Binary() (string, error) { return binary() }
+
 // binary finds rg.exe next to the app, then on PATH.
 func binary() (string, error) {
 	name := "rg"

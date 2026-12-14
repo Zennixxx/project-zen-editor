@@ -1,5 +1,6 @@
-import { Bug, MessageSquare, type LucideIcon } from 'lucide-react';
+import { Bug, type LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
+import { AgentView } from '../features/agent/AgentView';
 import { Explorer } from '../features/explorer/Explorer';
 import { ProblemsView } from '../features/lsp/ProblemsView';
 import { OutputView } from '../features/output/OutputView';
@@ -40,7 +41,7 @@ const LIST: ViewDef[] = [
   { id: 'terminal', title: 'Terminal', zone: 'panel', tab: 'panel', detachable: true, Component: TerminalView },
   { id: 'problems', title: 'Problems', zone: 'panel', tab: 'panel', detachable: false, Component: ProblemsView },
   { id: 'output', title: 'Output', zone: 'panel', tab: 'panel', detachable: false, Component: OutputView },
-  { id: 'agent', title: 'AI Agent', zone: 'agent', tab: 'panel', detachable: true, Component: placeholder(MessageSquare, 'AI Agent', 6) },
+  { id: 'agent', title: 'AI Agent', zone: 'agent', tab: 'panel', detachable: true, Component: AgentView },
 ];
 
 export const VIEWS: Record<string, ViewDef> = Object.fromEntries(LIST.map((view) => [view.id, view]));

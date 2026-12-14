@@ -3,6 +3,9 @@ import { useEffect, type ReactNode } from 'react';
 import { CommandPalette } from '../commands/CommandPalette';
 import { FILE_VIEW, trackFocusContext } from '../commands/context';
 import { useKeybindings } from '../commands/useKeybindings';
+import { AgentDiffPanel } from '../features/agent/AgentDiffPanel';
+import { registerAgentCommands } from '../features/agent/commands';
+import type { AgentDiffParams } from '../features/agent/diff';
 import { registerEditorCommands } from '../features/editor/commands';
 import { DiffPanel } from '../features/editor/DiffPanel';
 import type { FileParams } from '../features/editor/editors';
@@ -80,7 +83,15 @@ function GitDiffHost(props: IDockviewPanelProps<GitDiffParams>) {
   );
 }
 
-const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost, gitdiff: GitDiffHost };
+function AgentDiffHost(props: IDockviewPanelProps<AgentDiffParams>) {
+  return (
+    <div data-view={FILE_VIEW} tabIndex={-1} className="h-full outline-none">
+      <AgentDiffPanel {...props} />
+    </div>
+  );
+}
+
+const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost, gitdiff: GitDiffHost, agentdiff: AgentDiffHost };
 const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab, file: FileTab, gitdiff: GitDiffTab };
 
 export function Workbench() {
@@ -91,7 +102,7 @@ export function Workbench() {
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), registerRunCommands(), registerLspCommands(), trackFocusContext()];
+    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), registerRunCommands(), registerLspCommands(), registerAgentCommands(), trackFocusContext()];
     return () => disposers.forEach((dispose) => dispose());
   }, []);
 

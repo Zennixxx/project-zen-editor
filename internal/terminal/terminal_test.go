@@ -3,6 +3,8 @@
 package terminal
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -213,5 +215,39 @@ func TestDetectUnixPutsLoginShellFirst(t *testing.T) {
 			t.Fatalf("duplicate shell %s", shell.ID)
 		}
 		seen[shell.ID] = true
+	}
+}
+
+func TestRunCommand(t *testing.T) {
+	s, _ := newTestService(t)
+	res, err := s.RunCommand(t.Context(), RunOptions{Command: "echo run-$((20+22)); exit 3", Title: "Agent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ExitCode != 3 || res.TimedOut || res.Closed || !strings.Contains(res.Output, "run-42") {
+		t.Fatalf("result = %+v", res)
+	}
+	list := s.List()
+	if len(list) != 1 || list[0].Title != "Agent" || !list[0].Exited {
+		t.Fatalf("the tab must stay listed after the command ended: %+v", list)
+	}
+}
+
+func TestRunCommandTimeoutAndCancel(t *testing.T) {
+	s, _ := newTestService(t)
+	start := time.Now()
+	res, err := s.RunCommand(t.Context(), RunOptions{Command: "sleep 30", Timeout: 200 * time.Millisecond})
+	if err != nil || !res.TimedOut {
+		t.Fatalf("timeout result = %+v, %v", res, err)
+	}
+	if time.Since(start) > 10*time.Second {
+		t.Fatal("a timed out command must be killed promptly")
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	time.AfterFunc(100*time.Millisecond, cancel)
+	res, err = s.RunCommand(ctx, RunOptions{Command: "sleep 30"})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancel result = %+v, %v", res, err)
 	}
 }

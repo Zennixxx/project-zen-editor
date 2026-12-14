@@ -7,6 +7,9 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as agent$0 from "../../../../Zennixxx/project-zen-editor/internal/agent/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as events$0 from "../../../../Zennixxx/project-zen-editor/internal/events/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,6 +21,8 @@ import type * as lsp$0 from "../../../../Zennixxx/project-zen-editor/internal/ls
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "agent:conversations": void;
+            "agent:event": agent$0.AgentEvent;
             "editor:moved": events$0.EditorMovedData;
             "editor:open": events$0.OpenEditorData;
             "fs:changed": events$0.FilesChangedData;
