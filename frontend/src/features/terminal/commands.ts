@@ -13,7 +13,7 @@ const DEFAULT_SHELL_SETTING = 'terminal.defaultShell';
 const MOUNT_WAIT_MS = 60;
 
 // A freshly revealed view mounts a moment later; its size is needed to create the session at the right width.
-async function showTerminal(): Promise<void> {
+export async function showTerminal(): Promise<void> {
   await getDock()?.reveal('terminal');
   if (!hasViewport()) await new Promise((resolve) => setTimeout(resolve, MOUNT_WAIT_MS));
 }

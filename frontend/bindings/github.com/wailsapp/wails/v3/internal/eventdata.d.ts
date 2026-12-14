@@ -11,6 +11,9 @@ import type * as events$0 from "../../../../Zennixxx/project-zen-editor/internal
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import type * as git$0 from "../../../../Zennixxx/project-zen-editor/internal/git/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as lsp$0 from "../../../../Zennixxx/project-zen-editor/internal/lsp/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
@@ -19,6 +22,9 @@ declare module "@wailsio/runtime" {
             "editor:open": events$0.OpenEditorData;
             "fs:changed": events$0.FilesChangedData;
             "git:changed": git$0.State;
+            "lsp:message": lsp$0.MessageData;
+            "lsp:progress": lsp$0.Progress;
+            "lsp:status": lsp$0.ServerStatus;
             "search:done": events$0.SearchDoneData;
             "search:results": events$0.SearchResultsData;
             "settings:changed": void;

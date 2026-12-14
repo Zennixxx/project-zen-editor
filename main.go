@@ -14,6 +14,7 @@ import (
 	"github.com/Zennixxx/project-zen-editor/internal/fs"
 	"github.com/Zennixxx/project-zen-editor/internal/git"
 	"github.com/Zennixxx/project-zen-editor/internal/logx"
+	"github.com/Zennixxx/project-zen-editor/internal/lsp"
 	"github.com/Zennixxx/project-zen-editor/internal/search"
 	"github.com/Zennixxx/project-zen-editor/internal/settings"
 	"github.com/Zennixxx/project-zen-editor/internal/terminal"
@@ -52,11 +53,13 @@ func run() error {
 	finder := search.New(current)
 	terminals := terminal.New(current)
 	repo := git.New(current, files.Delete)
+	servers := lsp.New(current)
 	workspaces.OnChange(config.SetWorkspace)
 	workspaces.OnChange(files.SetRoot)
 	workspaces.OnChange(finder.SetRoot)
 	workspaces.OnChange(terminals.SetRoot)
 	workspaces.OnChange(repo.SetRoot)
+	workspaces.OnChange(servers.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
@@ -70,6 +73,7 @@ func run() error {
 			application.NewService(finder),
 			application.NewService(terminals),
 			application.NewService(repo),
+			application.NewService(servers),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},

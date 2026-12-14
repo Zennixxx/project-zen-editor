@@ -29,6 +29,21 @@ export const FsChanged = "fs:changed";
 export const GitChanged = "git:changed";
 
 /**
+ * Name of the custom event "lsp:message".
+ */
+export const LspMessage = "lsp:message";
+
+/**
+ * Name of the custom event "lsp:progress".
+ */
+export const LspProgress = "lsp:progress";
+
+/**
+ * Name of the custom event "lsp:status".
+ */
+export const LspStatus = "lsp:status";
+
+/**
  * Name of the custom event "search:done".
  */
 export const SearchDone = "search:done";

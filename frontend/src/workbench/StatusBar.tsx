@@ -2,6 +2,7 @@ import { PanelBottom, PanelLeft, PanelRight, type LucideIcon } from 'lucide-reac
 import { executeCommand } from '../commands/registry';
 import { GitStatusItems } from '../features/scm/StatusItems';
 import { EditorStatus } from '../features/editor/EditorStatus';
+import { LspStatusLeft, LspStatusRight } from '../features/lsp/StatusItems';
 import { useLayout } from '../store/layout';
 
 function DockToggle({ Icon, title, open, command }: { Icon: LucideIcon; title: string; open: boolean; command: string }) {
@@ -24,8 +25,12 @@ export function StatusBar() {
         <DockToggle Icon={PanelBottom} title="Toggle panel" open={panelOpen} command="workbench.togglePanel" />
         <DockToggle Icon={PanelRight} title="Toggle AI agent" open={agentOpen} command="workbench.toggleAgent" />
         <GitStatusItems />
+        <LspStatusLeft />
       </div>
-      <EditorStatus />
+      <div className="flex h-full items-center">
+        <EditorStatus />
+        <LspStatusRight />
+      </div>
     </div>
   );
 }

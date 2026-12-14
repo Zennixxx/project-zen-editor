@@ -173,6 +173,11 @@ tasks:
           cp build/darwin/Assets.car "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources"
         fi
       - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS"
+      # Search looks for rg next to the executable; apps started from Finder don't get the shell PATH.
+      - |
+        if [ -f "{{.BIN_DIR}}/rg" ]; then
+          cp "{{.BIN_DIR}}/rg" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS"
+        fi
       - cp build/darwin/Info.plist "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents"
       - task: '{{if eq OS "darwin"}}codesign:adhoc{{else}}codesign:skip{{end}}'
 

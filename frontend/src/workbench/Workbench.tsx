@@ -7,7 +7,10 @@ import { registerEditorCommands } from '../features/editor/commands';
 import { DiffPanel } from '../features/editor/DiffPanel';
 import type { FileParams } from '../features/editor/editors';
 import { FilePanel } from '../features/editor/FilePanel';
+import { registerLspCommands } from '../features/lsp/commands';
+import { startLsp } from '../features/lsp/manager';
 import { QuickOpen } from '../features/search/QuickOpen';
+import { registerRunCommands } from '../features/run/commands';
 import { registerScmCommands } from '../features/scm/commands';
 import { followWorkingTree } from '../features/scm/follow';
 import { GitDiffPanel } from '../features/scm/GitDiffPanel';
@@ -88,11 +91,12 @@ export function Workbench() {
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), trackFocusContext()];
+    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), registerRunCommands(), registerLspCommands(), trackFocusContext()];
     return () => disposers.forEach((dispose) => dispose());
   }, []);
 
   useEffect(() => {
+    startLsp();
     startScm();
     return followWorkingTree();
   }, []);

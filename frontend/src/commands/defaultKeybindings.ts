@@ -26,6 +26,7 @@ export const DEFAULT_KEYBINDINGS: Keybinding[] = [
   { key: 'ctrl+\\', command: 'editor.split' },
   { key: 'ctrl+k w', command: 'editor.closeAll' },
   { key: 'ctrl+shift+h', command: 'search.replace' },
+  { key: 'ctrl+f5', command: 'run.run' },
   // The ctrl+k prefix is claimed by the chords above, so Monaco's own chords are routed from here.
   { key: 'ctrl+k ctrl+c', command: 'editor.action.addCommentLine', when: 'editorTextFocus' },
   { key: 'ctrl+k ctrl+u', command: 'editor.action.removeCommentLine', when: 'editorTextFocus' },

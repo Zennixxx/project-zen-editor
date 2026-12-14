@@ -3,6 +3,7 @@ import type { IDockviewHeaderActionsProps, IDockviewPanelHeaderProps } from 'doc
 import { useDocs } from '../features/editor/documents';
 import { closePanel, FILE_PREFIX, makePermanent, showTabMenu, splitActive, type FileParams } from '../features/editor/editors';
 import { baseName } from '../features/explorer/store';
+import { RunButton } from '../features/run/RunButton';
 import type { GitDiffParams } from '../features/scm/model';
 import { fileIconUrl } from '../icons/fileIcons';
 import { cn } from '../ui';
@@ -104,6 +105,7 @@ export function HeaderActions({ activePanel }: IDockviewHeaderActionsProps) {
   if (activePanel?.id.startsWith(FILE_PREFIX)) {
     return (
       <div className="text-descriptionForeground flex h-full items-center gap-1 px-2">
+        <RunButton path={(activePanel.params as FileParams).path} />
         <button
           type="button"
           title="Split Editor Right"

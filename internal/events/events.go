@@ -29,6 +29,12 @@ const (
 	TerminalChanged = "terminal:changed"
 	// GitChanged carries the full git.State after a refresh that changed it; the git package registers its payload.
 	GitChanged = "git:changed"
+	// LSPMessage carries one JSON-RPC message from a language server; the lsp package registers its payload.
+	LSPMessage = "lsp:message"
+	// LSPStatus carries the lsp.ServerStatus of a server whose state changed.
+	LSPStatus = "lsp:status"
+	// LSPProgress carries an lsp.Progress update of a server's work-done progress.
+	LSPProgress = "lsp:progress"
 )
 
 // ViewDockedData identifies the view that returns to the main window.

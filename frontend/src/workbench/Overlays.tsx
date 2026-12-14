@@ -122,7 +122,36 @@ export function Overlays() {
       {notifications.length > 0 && (
         <ToastStack className="fixed right-4 bottom-8 z-50">
           {notifications.map((item) => (
-            <Toast key={item.id} kind={item.kind} title={item.title} message={item.message} onClose={() => dismissNotification(item.id)} />
+            <Toast
+              key={item.id}
+              kind={item.kind}
+              title={item.title}
+              message={item.message}
+              actions={
+                (item.code || item.actions) && (
+                  <div className="flex w-full flex-col gap-2">
+                    {item.code && <code className="bg-input-background rounded-sm px-2 py-1 font-mono text-xs break-all select-text">{item.code}</code>}
+                    {item.actions && (
+                      <div className="flex gap-2">
+                        {item.actions.map((action) => (
+                          <Button
+                            key={action.label}
+                            variant={action.primary ? 'primary' : undefined}
+                            onClick={() => {
+                              dismissNotification(item.id);
+                              action.run();
+                            }}
+                          >
+                            {action.label}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              }
+              onClose={() => dismissNotification(item.id)}
+            />
           ))}
         </ToastStack>
       )}

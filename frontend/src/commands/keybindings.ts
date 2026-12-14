@@ -66,7 +66,7 @@ export function formatKey(key: string): string {
 }
 
 // Keys the shell needs (Ctrl+N/P history, Ctrl+K kill-line, Ctrl+W...) stay with the terminal; only these leave it.
-const TERMINAL_ESCAPES: ReadonlySet<string> = new Set(['f1', 'ctrl+j', 'ctrl+b', 'ctrl+alt+b', 'ctrl+`', 'escape escape']);
+const TERMINAL_ESCAPES: ReadonlySet<string> = new Set(['f1', 'ctrl+f5', 'ctrl+j', 'ctrl+b', 'ctrl+alt+b', 'ctrl+`', 'escape escape']);
 
 /** Whether a binding still fires while a terminal has the keyboard focus. */
 export function escapesTerminal(binding: Keybinding): boolean {

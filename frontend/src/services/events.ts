@@ -10,9 +10,14 @@ import type {
   TerminalExitData,
 } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/events';
 import type { State as GitState } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/git';
+import type {
+  MessageData as LspMessageData,
+  Progress as LspProgress,
+  ServerStatus as LspServerStatus,
+} from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/lsp';
 import { isDesktop } from './runtime';
 
-export type { EditorMovedData, OpenEditorData, SearchFile };
+export type { EditorMovedData, LspMessageData, LspProgress, LspServerStatus, OpenEditorData, SearchFile };
 
 /** Keep in sync with internal/events/events.go. */
 export const EVENTS = {
@@ -28,6 +33,9 @@ export const EVENTS = {
   terminalExit: 'terminal:exit',
   terminalChanged: 'terminal:changed',
   gitChanged: 'git:changed',
+  lspMessage: 'lsp:message',
+  lspStatus: 'lsp:status',
+  lspProgress: 'lsp:progress',
 } as const;
 
 export interface EventPayloads {
@@ -43,6 +51,9 @@ export interface EventPayloads {
   [EVENTS.terminalExit]: TerminalExitData;
   [EVENTS.terminalChanged]: undefined;
   [EVENTS.gitChanged]: GitState;
+  [EVENTS.lspMessage]: LspMessageData;
+  [EVENTS.lspStatus]: LspServerStatus;
+  [EVENTS.lspProgress]: LspProgress;
 }
 
 /** Subscribes to a backend event and returns the unsubscribe function. */
