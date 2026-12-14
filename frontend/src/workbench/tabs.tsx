@@ -2,6 +2,8 @@ import { AppWindow, Columns2, Pin, PictureInPicture2, X } from 'lucide-react';
 import type { IDockviewHeaderActionsProps, IDockviewPanelHeaderProps } from 'dockview-react';
 import { useDocs } from '../features/editor/documents';
 import { closePanel, FILE_PREFIX, makePermanent, showTabMenu, splitActive, type FileParams } from '../features/editor/editors';
+import { baseName } from '../features/explorer/store';
+import type { GitDiffParams } from '../features/scm/model';
 import { fileIconUrl } from '../icons/fileIcons';
 import { cn } from '../ui';
 import { getDock } from './dockInstance';
@@ -68,6 +70,27 @@ export function FileTab({ api, params }: IDockviewPanelHeaderProps<FileParams>) 
           {dirty ? <span className="wb-dirty-dot size-2 rounded-full" /> : <X size={13} />}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Tab of a git diff: italic while it is a preview that the next click replaces. */
+export function GitDiffTab({ api, params }: IDockviewPanelHeaderProps<GitDiffParams>) {
+  return (
+    <div className="wb-tab flex h-full items-center gap-1.5 pr-1.5 pl-3" title={params.path} onDoubleClick={() => api.updateParameters({ preview: false })}>
+      <img src={fileIconUrl(baseName(params.path))} alt="" className="size-4 shrink-0" />
+      <span className={cn('whitespace-nowrap', params.preview && 'italic')}>{api.title}</span>
+      <button
+        type="button"
+        title="Close"
+        className="wb-tab-close flex size-5 items-center justify-center rounded"
+        onClick={(event) => {
+          event.stopPropagation();
+          api.close();
+        }}
+      >
+        <X size={13} />
+      </button>
     </div>
   );
 }

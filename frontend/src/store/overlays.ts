@@ -19,6 +19,9 @@ export interface PickerItem {
   label: string;
   description?: string;
   detail?: string;
+  icon?: ReactNode;
+  /** Section header; shown above the first visible item of each group. */
+  group?: string;
   run: () => void;
 }
 
@@ -26,6 +29,9 @@ interface PickerRequest {
   placeholder: string;
   items: PickerItem[];
   active: number;
+  /** An item built from the typed text, listed first when it returns one. */
+  create?: (query: string) => PickerItem | null;
+  empty?: string;
 }
 
 interface OverlayState {
@@ -60,8 +66,8 @@ export function closeContextMenu(): void {
   useOverlays.setState({ menu: null });
 }
 
-export function openPicker(placeholder: string, items: PickerItem[], active = 0): void {
-  useOverlays.setState({ picker: { placeholder, items, active } });
+export function openPicker(placeholder: string, items: PickerItem[], active = 0, options: Pick<PickerRequest, 'create' | 'empty'> = {}): void {
+  useOverlays.setState({ picker: { placeholder, items, active, ...options } });
 }
 
 export function closePicker(): void {

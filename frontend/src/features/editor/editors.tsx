@@ -8,6 +8,7 @@ import { isSwitchingFolder, useWorkspace } from '../../store/workspace';
 import type { MenuEntry } from '../../ui';
 import { getDock } from '../../workbench/dockInstance';
 import { baseName, relativeTo } from '../explorer/store';
+import { diffTitle, type GitDiffParams } from '../scm/model';
 import { checkDisk, discard, flushBackups, isDirty, movedTo, reloadFromDisk, restoreBackups, retarget, save, setDocumentHandlers, windowBlurred } from './documents';
 import { flushSession, forgetFile, initSession, pruneViewStates, rememberFile } from './session';
 
@@ -26,10 +27,12 @@ export interface CursorTarget {
 const MODEL_RETIRE_MS = 500;
 export const FILE_PREFIX = 'file::';
 export const DIFF_PREFIX = 'diff::';
+export const GIT_DIFF_PREFIX = 'gitdiff::';
 
 export const isFilePanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(FILE_PREFIX);
 export const isDiffPanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(DIFF_PREFIX);
-export const isEditorPanel = (panel: IDockviewPanel): boolean => isFilePanel(panel) || isDiffPanel(panel);
+export const isGitDiffPanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(GIT_DIFF_PREFIX);
+export const isEditorPanel = (panel: IDockviewPanel): boolean => isFilePanel(panel) || isDiffPanel(panel) || isGitDiffPanel(panel);
 
 const paramsOf = (panel: IDockviewPanel): FileParams => panel.params as unknown as FileParams;
 
@@ -226,6 +229,33 @@ function openCompare(path: string): void {
   if (existing) return existing.api.setActive();
   const group = getDock()?.editorGroup();
   api.addPanel({ id, component: 'diff', tabComponent: 'editor', title: `${baseName(path)} (Disk ↔ Editor)`, params: { path }, position: group ? { referenceGroup: group } : undefined });
+}
+
+/** Opens the change of a file as a diff tab; a preview tab is replaced by the next preview. */
+export function openGitDiff(params: GitDiffParams, preview: boolean): void {
+  const dock = getDock();
+  if (!dock) return;
+  const { api } = dock;
+  const id = `${GIT_DIFF_PREFIX}${params.group}::${params.path}`;
+  const existing = api.getPanel(id);
+  if (existing) {
+    if (!preview) existing.api.updateParameters({ preview: false });
+    existing.api.setActive();
+    return;
+  }
+  const group = dock.editorGroup();
+  const previous = group?.panels.find((panel) => isGitDiffPanel(panel) && (panel.params as GitDiffParams | undefined)?.preview);
+  const index = previous ? group?.panels.indexOf(previous) : undefined;
+  api.addPanel({
+    id,
+    component: 'gitdiff',
+    tabComponent: 'gitdiff',
+    title: diffTitle(params, baseName(params.path)),
+    params: { ...params, preview },
+    position: group ? { referenceGroup: group, index } : undefined,
+  });
+  previous?.api.close();
+  closeWelcome(api);
 }
 
 export async function resolveConflict(path: string, choice: 'compare' | 'overwrite' | 'reload'): Promise<void> {

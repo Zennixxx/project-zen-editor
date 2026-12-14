@@ -9,6 +9,7 @@ import type {
   TerminalDataData,
   TerminalExitData,
 } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/events';
+import type { State as GitState } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/git';
 import { isDesktop } from './runtime';
 
 export type { EditorMovedData, OpenEditorData, SearchFile };
@@ -26,6 +27,7 @@ export const EVENTS = {
   terminalData: 'terminal:data',
   terminalExit: 'terminal:exit',
   terminalChanged: 'terminal:changed',
+  gitChanged: 'git:changed',
 } as const;
 
 export interface EventPayloads {
@@ -40,6 +42,7 @@ export interface EventPayloads {
   [EVENTS.terminalData]: TerminalDataData;
   [EVENTS.terminalExit]: TerminalExitData;
   [EVENTS.terminalChanged]: undefined;
+  [EVENTS.gitChanged]: GitState;
 }
 
 /** Subscribes to a backend event and returns the unsubscribe function. */

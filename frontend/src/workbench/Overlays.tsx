@@ -36,17 +36,20 @@ function FloatingMenu({ x, y, entries }: { x: number; y: number; entries: MenuEn
   );
 }
 
-function Picker({ placeholder, items, initial }: { placeholder: string; items: PickerItem[]; initial: number }) {
+function Picker({ placeholder, items, initial, create, empty }: { placeholder: string; items: PickerItem[]; initial: number; create?: (query: string) => PickerItem | null; empty?: string }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(initial);
   const rows = useMemo(() => {
-    if (!query.trim()) return items;
-    return items
-      .map((item) => ({ item, score: fuzzyScore(query, item.label) }))
-      .filter((row): row is { item: PickerItem; score: number } => row.score !== null)
-      .sort((a, b) => b.score - a.score)
-      .map((row) => row.item);
-  }, [items, query]);
+    const created = create?.(query.trim());
+    const matching = query.trim()
+      ? items
+          .map((item) => ({ item, score: fuzzyScore(query, item.label) }))
+          .filter((row): row is { item: PickerItem; score: number } => row.score !== null)
+          .sort((a, b) => b.score - a.score)
+          .map((row) => row.item)
+      : items;
+    return created ? [created, ...matching] : matching;
+  }, [items, query, create]);
 
   const pick = (index: number) => {
     const row = rows[index];
@@ -70,9 +73,15 @@ function Picker({ placeholder, items, initial }: { placeholder: string; items: P
         <QuickPick
           value={query}
           placeholder={placeholder}
-          items={rows.map((row) => ({ label: <Match text={row.label} query={query.replaceAll(' ', '')} />, description: row.description, detail: row.detail }))}
+          items={rows.map((row, i) => ({
+            label: <Match text={row.label} query={query.replaceAll(' ', '')} />,
+            description: row.description,
+            detail: row.detail,
+            icon: row.icon,
+            group: row.group && row.group !== rows[i - 1]?.group ? row.group : undefined,
+          }))}
           active={active}
-          empty="No matching items"
+          empty={empty ?? 'No matching items'}
           onChange={(value) => {
             setQuery(value);
             setActive(0);
@@ -95,7 +104,7 @@ export function Overlays() {
 
   return (
     <>
-      {picker && <Picker placeholder={picker.placeholder} items={picker.items} initial={picker.active} />}
+      {picker && <Picker placeholder={picker.placeholder} items={picker.items} initial={picker.active} create={picker.create} empty={picker.empty} />}
       {menu && <FloatingMenu {...menu} />}
       {dialog && (
         <Dialog

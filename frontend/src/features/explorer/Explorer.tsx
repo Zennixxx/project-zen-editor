@@ -6,6 +6,8 @@ import { SIZES } from '../../theme/sizes';
 import { openContextMenu } from '../../store/overlays';
 import { useSettings } from '../../store/settings';
 import { folderName, pickAndOpenFolder, useWorkspace } from '../../store/workspace';
+import { LETTER_CLASS } from '../scm/model';
+import { startScm, useScm } from '../scm/store';
 import { Button, EmptyState, IconButton, InlineRenameInput, TreeRow, type MenuEntry } from '../../ui';
 import { openTerminalAt } from '../terminal/commands';
 import { clipboardPaste, clipboardPut, commitCreate, commitRename, copyPaths, deleteSelection, dropEntries, openInEditor, reveal, selectedPaths, startCreate } from './actions';
@@ -128,6 +130,7 @@ function Tree({ folder }: { folder: string }) {
   const clipboard = useExplorer((state) => state.clipboard);
   const dropTarget = useExplorer((state) => state.dropTarget);
   const sources = useSettings((state) => state.sources);
+  const decorations = useScm((state) => state.decorations);
 
   const host = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -136,6 +139,7 @@ function Tree({ folder }: { folder: string }) {
   const expandTimer = useRef<number | undefined>(undefined);
 
   useEffect(startExplorer, []);
+  useEffect(startScm, []);
 
   useLayoutEffect(() => {
     const element = host.current;
@@ -310,6 +314,7 @@ function Tree({ folder }: { folder: string }) {
               const { entry } = row;
               const open = entry.isDir && expanded.has(entry.path);
               const selected = selection.has(entry.path);
+              const letter = row.ignored ? undefined : entry.isDir ? decorations.folders.get(entry.path) : decorations.files.get(entry.path);
               return (
                 <TreeRow
                   key={entry.path}
@@ -324,6 +329,7 @@ function Tree({ folder }: { folder: string }) {
                   draggable={renaming !== entry.path}
                   title={entry.path}
                   className={cut.has(entry.path) ? 'opacity-60' : undefined}
+                  trailing={letter && !entry.isDir ? <span className={`w-3 shrink-0 text-center text-[11px] font-semibold ${LETTER_CLASS[letter]}`}>{letter}</span> : undefined}
                   icon={<img src={entry.isDir ? folderIconUrl(entry.name, open) : fileIconUrl(entry.name)} alt="" loading="lazy" className={`size-4 shrink-0 ${row.ignored ? 'opacity-50' : ''}`} />}
                   onClick={(event) => {
                     host.current?.focus({ preventScroll: true });
@@ -350,7 +356,7 @@ function Tree({ folder }: { folder: string }) {
                       onCancel={() => useExplorer.setState({ renaming: null })}
                     />
                   ) : (
-                    entry.name
+                    <span className={letter ? LETTER_CLASS[letter] : undefined}>{entry.name}</span>
                   )}
                 </TreeRow>
               );

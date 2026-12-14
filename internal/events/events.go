@@ -27,6 +27,8 @@ const (
 	TerminalExit = "terminal:exit"
 	// TerminalChanged fires when terminals are created, killed, renamed or exit.
 	TerminalChanged = "terminal:changed"
+	// GitChanged carries the full git.State after a refresh that changed it; the git package registers its payload.
+	GitChanged = "git:changed"
 )
 
 // ViewDockedData identifies the view that returns to the main window.

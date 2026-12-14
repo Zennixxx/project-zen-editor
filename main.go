@@ -12,6 +12,7 @@ import (
 	"github.com/Zennixxx/project-zen-editor/internal/appdata"
 	_ "github.com/Zennixxx/project-zen-editor/internal/events" // registers the typed events
 	"github.com/Zennixxx/project-zen-editor/internal/fs"
+	"github.com/Zennixxx/project-zen-editor/internal/git"
 	"github.com/Zennixxx/project-zen-editor/internal/logx"
 	"github.com/Zennixxx/project-zen-editor/internal/search"
 	"github.com/Zennixxx/project-zen-editor/internal/settings"
@@ -50,10 +51,12 @@ func run() error {
 	files := fs.New(current)
 	finder := search.New(current)
 	terminals := terminal.New(current)
+	repo := git.New(current, files.Delete)
 	workspaces.OnChange(config.SetWorkspace)
 	workspaces.OnChange(files.SetRoot)
 	workspaces.OnChange(finder.SetRoot)
 	workspaces.OnChange(terminals.SetRoot)
+	workspaces.OnChange(repo.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
@@ -66,6 +69,7 @@ func run() error {
 			application.NewService(files),
 			application.NewService(finder),
 			application.NewService(terminals),
+			application.NewService(repo),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},

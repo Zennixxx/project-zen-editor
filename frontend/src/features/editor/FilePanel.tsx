@@ -12,6 +12,7 @@ import { editorBlurred, enableFullMode, ensureLoaded, modelOf, release, reopenWi
 import { Banner, ConflictBanner } from './Banner';
 import { consumeKeepFocus, onReveal, takeReveal, type FileParams } from './editors';
 import { startMonaco, type MonacoApi } from './loadMonaco';
+import { attachQuickDiff } from '../scm/quickDiff';
 import { setViewState, viewStateOf } from './session';
 
 export function formatBytes(bytes: number): string {
@@ -29,7 +30,7 @@ function useVisible(api: IDockviewPanelProps['api']): boolean {
   return visible;
 }
 
-function statusOf(editor: MonacoEditor.IStandaloneCodeEditor) {
+export function statusOf(editor: MonacoEditor.IStandaloneCodeEditor) {
   const position = editor.getPosition();
   const selection = editor.getSelection();
   const model = editor.getModel();
@@ -92,6 +93,7 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
       const saved = viewStateOf(path);
       if (saved) editor.restoreViewState(saved);
 
+      const stopQuickDiff = large ? () => undefined : attachQuickDiff(monaco, editor, path);
       const activate = () => setActiveCodeEditor(api.id, path, editor, statusOf(editor));
       const refresh = () => updateActiveEditor(api.id, statusOf(editor));
       const subscriptions = [
@@ -119,6 +121,7 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
       dispose = () => {
         setViewState(path, editor.saveViewState());
         stopReveal();
+        stopQuickDiff();
         subscriptions.forEach((subscription) => subscription.dispose());
         clearActiveEditor(api.id);
         editor.dispose();

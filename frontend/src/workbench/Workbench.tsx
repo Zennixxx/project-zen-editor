@@ -8,6 +8,11 @@ import { DiffPanel } from '../features/editor/DiffPanel';
 import type { FileParams } from '../features/editor/editors';
 import { FilePanel } from '../features/editor/FilePanel';
 import { QuickOpen } from '../features/search/QuickOpen';
+import { registerScmCommands } from '../features/scm/commands';
+import { followWorkingTree } from '../features/scm/follow';
+import { GitDiffPanel } from '../features/scm/GitDiffPanel';
+import type { GitDiffParams } from '../features/scm/model';
+import { startScm } from '../features/scm/store';
 import { registerTerminalCommands } from '../features/terminal/commands';
 import { EVENTS, onEvent } from '../services/events';
 import { useLayout } from '../store/layout';
@@ -19,7 +24,7 @@ import { getDock, setDock } from './dockInstance';
 import { ZEN_DOCKVIEW_THEME } from './dockviewTheme';
 import { StatusBar } from './StatusBar';
 import { Overlays } from './Overlays';
-import { EditorTab, FileTab, HeaderActions, PanelTab } from './tabs';
+import { EditorTab, FileTab, GitDiffTab, HeaderActions, PanelTab } from './tabs';
 import { Titlebar } from './Titlebar';
 import { VIEWS } from './views';
 
@@ -64,8 +69,16 @@ function DiffHost({ params }: IDockviewPanelProps<{ path: string }>) {
   );
 }
 
-const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost };
-const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab, file: FileTab };
+function GitDiffHost(props: IDockviewPanelProps<GitDiffParams>) {
+  return (
+    <div data-view={FILE_VIEW} tabIndex={-1} className="h-full outline-none">
+      <GitDiffPanel {...props} />
+    </div>
+  );
+}
+
+const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost, gitdiff: GitDiffHost };
+const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab, file: FileTab, gitdiff: GitDiffTab };
 
 export function Workbench() {
   const zen = useLayout((s) => s.zen);
@@ -75,8 +88,13 @@ export function Workbench() {
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), trackFocusContext()];
+    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), trackFocusContext()];
     return () => disposers.forEach((dispose) => dispose());
+  }, []);
+
+  useEffect(() => {
+    startScm();
+    return followWorkingTree();
   }, []);
 
   useEffect(() => onEvent(EVENTS.viewDocked, ({ panel }) => getDock()?.redock(panel)), []);

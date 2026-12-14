@@ -450,7 +450,7 @@ Groups: base (`foreground`, `focusBorder`, `widget.shadow`) · titlebar · activ
 
 **D5 DoD:** screenshots for every screen exist · decision log is complete · provisional editor metrics are listed as tokens · Stage 1 can import tokens and primitives without changes
 
-**D5 status: done. The design is frozen** (2026-11-09): the owner reviewed all screens. The Stage 0 spike measured the editor metrics below on real Monaco; only the diff widths wait for Stage 4.
+**D5 status: done. The design is frozen** (2026-11-09): the owner reviewed all screens. The Stage 0 spike measured the editor metrics below on real Monaco; Stage 4 measured the diff widths (Monaco adds a 21 px glyph margin on the left side of a side-by-side diff).
 
 **What exists**
 - `scripts/export-screenshots.mjs` (needs a dev server on port 5173) writes 452 PNGs to `design/screenshots/<width>-ui<size>/`: 113 routes in 4 variants, 95 MB in total. The run fails on any page or console error; the last run had none. Scrolling screens (`components`, `token-swatches`) show only their first window
@@ -465,7 +465,7 @@ Groups: base (`foreground`, `focusBorder`, `widget.shadow`) · titlebar · activ
 | `glyphMarginWidth` | `--zen-code-glyph-margin-width` | 21 px (equals the line height in Monaco) |
 | `minimapWidth` | `--zen-code-minimap-width` | 64 px (`minimap.maxColumn: 64`, editors at least about 600 px wide) |
 | `minimapLineHeight` | `--zen-code-minimap-line-height` | 2 px |
-| `diffLineNumberWidth` | `--zen-code-diff-line-number-width` | 40 px |
+| `diffLineNumberWidth` | `--zen-code-diff-line-number-width` | 42 px (Monaco default: 5 digits at 14 px) |
 | `diffSignWidth` | `--zen-code-diff-sign-width` | 16 px |
 
 **Review coverage**

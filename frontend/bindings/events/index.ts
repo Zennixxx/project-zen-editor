@@ -24,6 +24,11 @@ export const EditorOpen = "editor:open";
 export const FsChanged = "fs:changed";
 
 /**
+ * Name of the custom event "git:changed".
+ */
+export const GitChanged = "git:changed";
+
+/**
  * Name of the custom event "search:done".
  */
 export const SearchDone = "search:done";

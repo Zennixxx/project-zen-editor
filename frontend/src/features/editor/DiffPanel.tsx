@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useThemeSettings } from '../../store/settings';
-import { EDITOR_METRICS } from '../../theme/editorMetrics';
-import { CODE_FONT_STACK } from '../../theme/fonts';
 import { EmptyState } from '../../ui';
 import { ConflictBanner } from './Banner';
+import { diffEditorOptions } from './diffOptions';
 import { diskText, modelOf, release, retain, useDocs } from './documents';
 import { startMonaco } from './loadMonaco';
 
@@ -23,15 +22,7 @@ export function DiffPanel({ path }: { path: string }) {
         const modified = modelOf(path);
         if (cancelled || !host.current || !modified) return;
         const original = monaco.editor.createModel(text, modified.getLanguageId());
-        const editor = monaco.editor.createDiffEditor(host.current, {
-          automaticLayout: true,
-          fontFamily: CODE_FONT_STACK,
-          fontSize: codeSize,
-          lineHeight: EDITOR_METRICS.lineHeight,
-          originalEditable: false,
-          fixedOverflowWidgets: true,
-          scrollBeyondLastLine: false,
-        });
+        const editor = monaco.editor.createDiffEditor(host.current, diffEditorOptions(codeSize));
         editor.setModel({ original, modified });
         dispose = () => {
           editor.dispose();

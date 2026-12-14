@@ -1,0 +1,31 @@
+.zen-qd-added,
+.zen-qd-modified,
+.zen-qd-deleted,
+.zen-qd-deletedEnd {
+  margin-left: 3px;
+}
+
+.zen-qd-added {
+  border-left: 3px solid var(--zen-editorGutter-addedBackground);
+}
+
+.zen-qd-modified {
+  border-left: 3px solid var(--zen-editorGutter-modifiedBackground);
+}
+
+.zen-qd-deleted::before,
+.zen-qd-deletedEnd::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  border: 4px solid transparent;
+  border-left-color: var(--zen-editorGutter-deletedBackground);
+}
+
+.zen-qd-deleted::before {
+  top: -4px;
+}
+
+.zen-qd-deletedEnd::before {
+  bottom: -4px;
+}

@@ -58,3 +58,5 @@ frontend/src/icons/generated.ts
 # Wails tooling
 .task/
 .wails/
+# Gradle caches from the Wails Android template
+.gradle/
