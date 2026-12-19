@@ -1,5 +1,8 @@
 import { registerCommand, type Command } from '../commands/registry';
-import { openUserSettings } from '../services/settings';
+import { useActiveEditor } from '../features/editor/activeEditor';
+import { openFile, openMarkdownPreview } from '../features/editor/editors';
+import { isMarkdownPath } from '../features/markdown/MarkdownPreviewPanel';
+import { openUserSettings, settingsPaths } from '../services/settings';
 import { quitApp } from '../services/window';
 import { useLayout } from '../store/layout';
 import { getDock } from './dockInstance';
@@ -37,10 +40,43 @@ const COMMANDS: Command[] = [
   viewCommand('workbench.view.search', 'search'),
   viewCommand('workbench.view.scm', 'scm'),
   viewCommand('workbench.view.debug', 'debug'),
+  viewCommand('workbench.view.debugConsole', 'debugConsole'),
   viewCommand('workbench.view.terminal', 'terminal'),
   viewCommand('workbench.view.problems', 'problems'),
   viewCommand('workbench.view.output', 'output'),
-  { id: 'workbench.openSettings', category: 'Preferences', title: 'Open User Settings File', run: openUserSettings },
+  { id: 'workbench.openSettings', category: 'Preferences', title: 'Open Settings (UI)', run: withDock((dock) => dock.reveal('settings')) },
+  {
+    id: 'workbench.openSettingsJson',
+    category: 'Preferences',
+    title: 'Open User Settings (JSON)',
+    run: async () => {
+      const paths = await settingsPaths();
+      if (paths.user) {
+        await openFile(paths.user);
+        return;
+      }
+      await openUserSettings();
+    },
+  },
+  { id: 'workbench.openKeybindings', category: 'Preferences', title: 'Open Keyboard Shortcuts', run: withDock((dock) => dock.reveal('keybindings')) },
+  {
+    id: 'markdown.showPreviewToSide',
+    category: 'Markdown',
+    title: 'Open Preview to the Side',
+    run: () => {
+      const path = useActiveEditor.getState().path;
+      if (path && isMarkdownPath(path)) openMarkdownPreview(path, true);
+    },
+  },
+  {
+    id: 'markdown.showPreview',
+    category: 'Markdown',
+    title: 'Open Preview',
+    run: () => {
+      const path = useActiveEditor.getState().path;
+      if (path && isMarkdownPath(path)) openMarkdownPreview(path, false);
+    },
+  },
   { id: 'workbench.quit', category: 'File', title: 'Exit', run: quitApp },
 ];
 

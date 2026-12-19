@@ -8,8 +8,9 @@ import { isSwitchingFolder, useWorkspace } from '../../store/workspace';
 import type { MenuEntry } from '../../ui';
 import { getDock } from '../../workbench/dockInstance';
 import { baseName, relativeTo } from '../explorer/store';
+import { isMarkdownPath } from '../markdown/MarkdownPreviewPanel';
 import { diffTitle, type GitDiffParams } from '../scm/model';
-import { checkDisk, discard, flushBackups, isDirty, movedTo, reloadFromDisk, restoreBackups, retarget, save, setDocumentHandlers, windowBlurred } from './documents';
+import { checkDisk, discard, flushBackups, flushDocumentSync, isDirty, movedTo, reloadFromDisk, restoreBackups, retarget, save, setDocumentHandlers, windowBlurred } from './documents';
 import { flushSession, forgetFile, initSession, pruneViewStates, rememberFile } from './session';
 
 export interface FileParams {
@@ -28,11 +29,13 @@ const MODEL_RETIRE_MS = 500;
 export const FILE_PREFIX = 'file::';
 export const DIFF_PREFIX = 'diff::';
 export const GIT_DIFF_PREFIX = 'gitdiff::';
+export const MD_PREVIEW_PREFIX = 'mdpreview::';
 
 export const isFilePanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(FILE_PREFIX);
 export const isDiffPanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(DIFF_PREFIX);
 export const isGitDiffPanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(GIT_DIFF_PREFIX);
-export const isEditorPanel = (panel: IDockviewPanel): boolean => isFilePanel(panel) || isDiffPanel(panel) || isGitDiffPanel(panel);
+export const isMdPreviewPanel = (panel: IDockviewPanel): boolean => panel.id.startsWith(MD_PREVIEW_PREFIX);
+export const isEditorPanel = (panel: IDockviewPanel): boolean => isFilePanel(panel) || isDiffPanel(panel) || isGitDiffPanel(panel) || isMdPreviewPanel(panel);
 
 const paramsOf = (panel: IDockviewPanel): FileParams => panel.params as unknown as FileParams;
 
@@ -189,11 +192,48 @@ export function closeAllEditors(): Promise<void> {
   return closeMany(unpinned(filePanels()));
 }
 
+export function openMarkdownPreview(path: string, toSide = true): void {
+  const dock = getDock();
+  if (!dock) return;
+  const { api } = dock;
+  const id = `${MD_PREVIEW_PREFIX}${path}`;
+  const existing = api.getPanel(id);
+  if (existing) {
+    existing.api.setActive();
+    return;
+  }
+  const active = api.activePanel;
+  const group = dock.editorGroup();
+  const position =
+    toSide && active && isFilePanel(active)
+      ? { referencePanel: active.id, direction: 'right' as const }
+      : group
+        ? { referenceGroup: group }
+        : undefined;
+  api.addPanel({
+    id,
+    component: 'mdpreview',
+    tabComponent: 'editor',
+    title: `Preview ${baseName(path)}`,
+    params: { path },
+    position,
+  });
+  closeWelcome(api);
+}
+
+/** Flushes pending buffer sync and closes the dockview panel without discarding edits. */
+export async function detachFilePanel(panel: IDockviewPanel): Promise<void> {
+  if (!isFilePanel(panel)) return;
+  const { path } = paramsOf(panel);
+  await flushDocumentSync(path);
+  panel.api.close();
+}
+
 export function showTabMenu(panel: IDockviewPanel, x: number, y: number): void {
   const { path, pinned } = paramsOf(panel);
   const { folder } = useWorkspace.getState();
   const separator: MenuEntry = { type: 'separator' };
-  openContextMenu(x, y, [
+  const entries: MenuEntry[] = [
     { label: 'Close', shortcut: 'Ctrl+W', onSelect: () => void closePanel(panel) },
     { label: 'Close Others', onSelect: () => void closeOthers(panel) },
     { label: 'Close to the Right', onSelect: () => void closeToTheRight(panel) },
@@ -201,11 +241,18 @@ export function showTabMenu(panel: IDockviewPanel, x: number, y: number): void {
     separator,
     { label: pinned ? 'Unpin' : 'Pin', onSelect: () => togglePin(panel) },
     { label: 'Keep Open', disabled: !paramsOf(panel).preview, onSelect: () => makePermanent(panel) },
+    { label: 'Move into New Window', onSelect: () => void getDock()?.detach(panel.id) },
+  ];
+  if (isMarkdownPath(path)) {
+    entries.push({ label: 'Open Preview to the Side', shortcut: 'Ctrl+K V', onSelect: () => openMarkdownPreview(path, true) });
+  }
+  entries.push(
     separator,
     { label: 'Copy Path', onSelect: () => void copyText(path) },
     { label: 'Copy Relative Path', disabled: !folder, onSelect: () => void copyText(relativeTo(folder, path)) },
     { label: 'Reveal in File Explorer', onSelect: () => void revealEntry(path) },
-  ]);
+  );
+  openContextMenu(x, y, entries);
 }
 
 export async function moveOpenFiles(moves: readonly Moved[]): Promise<void> {

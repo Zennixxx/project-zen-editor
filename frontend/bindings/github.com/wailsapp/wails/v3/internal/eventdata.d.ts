@@ -10,6 +10,9 @@ import type { Events } from "@wailsio/runtime";
 import type * as agent$0 from "../../../../Zennixxx/project-zen-editor/internal/agent/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as dap$0 from "../../../../Zennixxx/project-zen-editor/internal/dap/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as events$0 from "../../../../Zennixxx/project-zen-editor/internal/events/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -23,6 +26,9 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "agent:conversations": void;
             "agent:event": agent$0.AgentEvent;
+            "dap:event": dap$0.DebugEvent;
+            "documents:changed": events$0.DocumentChangedData;
+            "documents:closed": events$0.DocumentClosedData;
             "editor:moved": events$0.EditorMovedData;
             "editor:open": events$0.OpenEditorData;
             "fs:changed": events$0.FilesChangedData;
@@ -33,6 +39,8 @@ declare module "@wailsio/runtime" {
             "search:done": events$0.SearchDoneData;
             "search:results": events$0.SearchResultsData;
             "settings:changed": void;
+            "settings:keybindings-changed": void;
+            "settings:themes-changed": void;
             "terminal:changed": void;
             "terminal:data": events$0.TerminalDataData;
             "terminal:exit": events$0.TerminalExitData;

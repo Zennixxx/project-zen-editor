@@ -14,7 +14,7 @@ export interface RootStyleInput {
 
 /** Every token and typography/size value as a `:root` CSS variable block. */
 export function buildRootCss(input: RootStyleInput): string {
-  const out: string[] = ['color-scheme:dark'];
+  const out: string[] = [`color-scheme:${input.theme.type}`];
 
   for (const id of TOKEN_IDS) out.push(`--zen-${cssName(id)}:${input.theme.tokens[id]}`);
   for (const [name, px] of Object.entries(SIZES)) out.push(`--zen-size-${name}:${px}px`);

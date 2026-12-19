@@ -22,6 +22,27 @@ export function ClearLayout(): $CancellablePromise<void> {
 }
 
 /**
+ * DeleteTheme removes an imported theme by id.
+ */
+export function DeleteTheme(id: string): $CancellablePromise<void> {
+    return $Call.ByID(2980516225, id);
+}
+
+/**
+ * ImportTheme parses a VS Code theme JSON/JSONC file, sanitizes it, and saves it under <dir>/themes.
+ */
+export function ImportTheme(path: string): $CancellablePromise<$models.ImportedTheme> {
+    return $Call.ByID(2012796223, path);
+}
+
+/**
+ * ListThemes returns all imported themes from <dir>/themes/*.json.
+ */
+export function ListThemes(): $CancellablePromise<$models.ImportedTheme[] | null> {
+    return $Call.ByID(2928040585);
+}
+
+/**
  * LoadLayout returns the saved dockview layout, preferring the workspace copy.
  * The result is empty when nothing was saved yet.
  */
@@ -37,10 +58,24 @@ export function OpenUserSettings(): $CancellablePromise<void> {
 }
 
 /**
+ * PickAndImportTheme opens a file picker dialog and imports the chosen theme JSON file.
+ */
+export function PickAndImportTheme(): $CancellablePromise<$models.ImportedTheme | null> {
+    return $Call.ByID(1961026931);
+}
+
+/**
  * Read returns the current settings text.
  */
 export function Read(): $CancellablePromise<$models.Sources> {
     return $Call.ByID(1657226219);
+}
+
+/**
+ * ReadKeybindings returns the content of keybindings.json, or a default empty array.
+ */
+export function ReadKeybindings(): $CancellablePromise<string> {
+    return $Call.ByID(4243815188);
 }
 
 /**
@@ -51,8 +86,29 @@ export function SaveLayout(layout: string): $CancellablePromise<void> {
 }
 
 /**
+ * Schema returns the JSON schema describing all Zen settings.
+ */
+export function Schema(): $CancellablePromise<string> {
+    return $Call.ByID(3424375880);
+}
+
+/**
+ * SettingsPaths returns the absolute paths to settings.json for user and workspace scopes.
+ */
+export function SettingsPaths(): $CancellablePromise<$models.SettingsPaths> {
+    return $Call.ByID(2644711182);
+}
+
+/**
  * Write replaces the settings file of one scope.
  */
 export function Write(scope: $models.Scope, text: string): $CancellablePromise<void> {
     return $Call.ByID(1842157034, scope, text);
+}
+
+/**
+ * WriteKeybindings writes the JSON content to keybindings.json.
+ */
+export function WriteKeybindings(text: string): $CancellablePromise<void> {
+    return $Call.ByID(3413923279, text);
 }

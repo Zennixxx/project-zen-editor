@@ -49,3 +49,66 @@ export async function clearLayout(): Promise<void> {
   if (!isDesktop()) return browserWrite('layout', null);
   await Service.ClearLayout();
 }
+
+export interface ImportedTheme {
+  id: string;
+  name: string;
+  type: 'dark' | 'light' | string;
+  raw: string;
+}
+
+export interface SettingsPaths {
+  user: string;
+  workspace: string;
+}
+
+export async function readSettingsSchema(): Promise<string> {
+  if (!isDesktop()) return '';
+  return Service.Schema();
+}
+
+export async function settingsPaths(): Promise<SettingsPaths> {
+  if (!isDesktop()) return { user: '', workspace: '' };
+  return Service.SettingsPaths();
+}
+
+export async function readKeybindings(): Promise<string> {
+  if (!isDesktop()) return browserRead('keybindings') || '[]\n';
+  return Service.ReadKeybindings();
+}
+
+export async function writeKeybindings(text: string): Promise<void> {
+  if (!isDesktop()) return browserWrite('keybindings', text);
+  await Service.WriteKeybindings(text);
+}
+
+export async function listThemes(): Promise<ImportedTheme[]> {
+  if (!isDesktop()) {
+    try {
+      const raw = browserRead('themes');
+      return raw ? (JSON.parse(raw) as ImportedTheme[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return (await Service.ListThemes()) ?? [];
+}
+
+export async function importTheme(path: string): Promise<ImportedTheme> {
+  if (!isDesktop()) throw new Error('Theme import from path requires desktop mode');
+  return Service.ImportTheme(path);
+}
+
+export async function pickAndImportTheme(): Promise<ImportedTheme | null> {
+  if (!isDesktop()) return null;
+  return Service.PickAndImportTheme();
+}
+
+export async function deleteTheme(id: string): Promise<void> {
+  if (!isDesktop()) {
+    const list = (await listThemes()).filter((t) => t.id !== id);
+    browserWrite('themes', JSON.stringify(list));
+    return;
+  }
+  await Service.DeleteTheme(id);
+}

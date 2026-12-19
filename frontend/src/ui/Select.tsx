@@ -26,7 +26,8 @@ export function Select({ options, value, onChange, disabled, invalid, defaultOpe
   const [open, setOpen] = useState(defaultOpen ?? false);
   const [current, setCurrent] = useState(value);
   const ref = useRef<HTMLDivElement>(null);
-  const selected = options.find((o) => o.value === current);
+  const active = onChange ? value : current;
+  const selected = options.find((o) => o.value === active);
 
   useEffect(() => {
     if (!open) return;
@@ -63,7 +64,7 @@ export function Select({ options, value, onChange, disabled, invalid, defaultOpe
             <li
               key={o.value}
               role="option"
-              aria-selected={o.value === current}
+              aria-selected={o.value === active}
               aria-disabled={o.disabled || undefined}
               onClick={() => {
                 if (o.disabled) return;
@@ -76,7 +77,7 @@ export function Select({ options, value, onChange, disabled, invalid, defaultOpe
               {o.icon}
               <span className="flex-1 truncate">{o.label}</span>
               {o.hint && <span className="text-descriptionForeground text-xs">{o.hint}</span>}
-              <Check size={13} className={o.value === current ? 'opacity-100' : 'opacity-0'} />
+              <Check size={13} className={o.value === active ? 'opacity-100' : 'opacity-0'} />
             </li>
           ))}
         </ul>

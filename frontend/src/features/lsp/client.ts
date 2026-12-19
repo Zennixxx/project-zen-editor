@@ -1,4 +1,4 @@
-import type { CancellationToken, editor, IDisposable } from '@codingame/monaco-vscode-editor-api';
+import type { CancellationToken, editor, IDisposable, languages } from '@codingame/monaco-vscode-editor-api';
 import type * as lsp from 'vscode-languageserver-types';
 import type { MonacoApi } from '../editor/loadMonaco';
 import { applyWorkspaceEdit } from './bridge';
@@ -186,6 +186,14 @@ export class LspClient {
   }
 
   private isOpen = (model: editor.ITextModel): boolean => this.documents.has(model.uri.toString());
+
+  async documentSymbols(model: editor.ITextModel): Promise<languages.DocumentSymbol[] | undefined> {
+    if (this.disposed || !this.isOpen(model) || !isEnabled(this.caps.documentSymbolProvider)) return undefined;
+    const result = await this.request<(lsp.DocumentSymbol | lsp.SymbolInformation)[] | null>('textDocument/documentSymbol', {
+      textDocument: { uri: this.convert.modelUri(model) },
+    });
+    return result ? this.convert.documentSymbols(result) : undefined;
+  }
 
   private request = async <T>(method: string, params: unknown, token?: CancellationToken): Promise<T | undefined> => {
     try {

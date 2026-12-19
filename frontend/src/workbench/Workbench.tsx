@@ -6,12 +6,17 @@ import { useKeybindings } from '../commands/useKeybindings';
 import { AgentDiffPanel } from '../features/agent/AgentDiffPanel';
 import { registerAgentCommands } from '../features/agent/commands';
 import type { AgentDiffParams } from '../features/agent/diff';
+import { DebugToolbar } from '../features/debug/DebugToolbar';
+import { registerDebugCommands } from '../features/debug/commands';
+import { startDebug } from '../features/debug/store';
 import { registerEditorCommands } from '../features/editor/commands';
 import { DiffPanel } from '../features/editor/DiffPanel';
+import { startDocumentSync } from '../features/editor/documents';
 import type { FileParams } from '../features/editor/editors';
 import { FilePanel } from '../features/editor/FilePanel';
 import { registerLspCommands } from '../features/lsp/commands';
 import { startLsp } from '../features/lsp/manager';
+import { MarkdownPreviewPanel } from '../features/markdown/MarkdownPreviewPanel';
 import { QuickOpen } from '../features/search/QuickOpen';
 import { registerRunCommands } from '../features/run/commands';
 import { registerScmCommands } from '../features/scm/commands';
@@ -91,7 +96,17 @@ function AgentDiffHost(props: IDockviewPanelProps<AgentDiffParams>) {
   );
 }
 
-const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost, gitdiff: GitDiffHost, agentdiff: AgentDiffHost };
+function MarkdownPreviewHost(props: IDockviewPanelProps<{ path: string }>) {
+  return (
+    <div data-view={FILE_VIEW} tabIndex={-1} className="h-full outline-none">
+      <CenteredInZen>
+        <MarkdownPreviewPanel {...props} />
+      </CenteredInZen>
+    </div>
+  );
+}
+
+const COMPONENTS = { view: ViewHost, file: FileHost, diff: DiffHost, gitdiff: GitDiffHost, agentdiff: AgentDiffHost, mdpreview: MarkdownPreviewHost };
 const TAB_COMPONENTS = { editor: EditorTab, panel: PanelTab, file: FileTab, gitdiff: GitDiffTab };
 
 export function Workbench() {
@@ -102,14 +117,31 @@ export function Workbench() {
   useKeybindings();
 
   useEffect(() => {
-    const disposers = [registerWorkbenchCommands(), registerEditorCommands(), registerTerminalCommands(), registerScmCommands(), registerRunCommands(), registerLspCommands(), registerAgentCommands(), trackFocusContext()];
+    const disposers = [
+      registerWorkbenchCommands(),
+      registerEditorCommands(),
+      registerTerminalCommands(),
+      registerScmCommands(),
+      registerRunCommands(),
+      registerLspCommands(),
+      registerAgentCommands(),
+      registerDebugCommands(),
+      trackFocusContext(),
+    ];
     return () => disposers.forEach((dispose) => dispose());
   }, []);
 
   useEffect(() => {
     startLsp();
     startScm();
-    return followWorkingTree();
+    const stopDocSync = startDocumentSync();
+    const stopDebug = startDebug();
+    const stopFollow = followWorkingTree();
+    return () => {
+      stopDocSync();
+      stopDebug();
+      stopFollow();
+    };
   }, []);
 
   useEffect(() => onEvent(EVENTS.viewDocked, ({ panel }) => getDock()?.redock(panel)), []);
@@ -130,6 +162,7 @@ export function Workbench() {
         </div>
       </div>
       {!zen && <StatusBar />}
+      <DebugToolbar />
       {zen && (
         <div className="text-descriptionForeground pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 text-xs">
           Zen Mode · <Kbd>Esc Esc</Kbd> to exit

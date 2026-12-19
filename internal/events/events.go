@@ -39,6 +39,16 @@ const (
 	AgentEvent = "agent:event"
 	// AgentConversations fires when the list of conversations changed.
 	AgentConversations = "agent:conversations"
+	// DAPEvent streams debug session state, console, breakpoints and watches; the dap package registers its payload.
+	DAPEvent = "dap:event"
+	// KeybindingsChanged fires when keybindings.json changes on disk.
+	KeybindingsChanged = "settings:keybindings-changed"
+	// ThemesChanged fires when custom themes are imported or deleted.
+	ThemesChanged = "settings:themes-changed"
+	// DocumentChanged fires when a document buffer is updated or opened.
+	DocumentChanged = "documents:changed"
+	// DocumentClosed fires when a document buffer is closed.
+	DocumentClosed = "documents:closed"
 )
 
 // ViewDockedData identifies the view that returns to the main window.
@@ -115,6 +125,29 @@ type TerminalExitData struct {
 	Code int    `json:"code"`
 }
 
+// DocumentData represents the buffer state of an open document.
+type DocumentData struct {
+	Path     string `json:"path"`
+	Text     string `json:"text"`
+	Dirty    bool   `json:"dirty"`
+	Version  int64  `json:"version"`
+	Etag     string `json:"etag"`
+	Encoding string `json:"encoding"`
+	EOL      string `json:"eol"`
+}
+
+// DocumentChangedData announces an update to an open document buffer.
+type DocumentChangedData struct {
+	Document DocumentData `json:"document"`
+	Origin   string       `json:"origin"`
+}
+
+// DocumentClosedData announces that an open document buffer was closed.
+type DocumentClosedData struct {
+	Path   string `json:"path"`
+	Origin string `json:"origin"`
+}
+
 func init() {
 	application.RegisterEvent[EditorMovedData](EditorMoved)
 	application.RegisterEvent[application.Void](SettingsChanged)
@@ -127,4 +160,8 @@ func init() {
 	application.RegisterEvent[TerminalDataData](TerminalData)
 	application.RegisterEvent[TerminalExitData](TerminalExit)
 	application.RegisterEvent[application.Void](TerminalChanged)
+	application.RegisterEvent[application.Void](KeybindingsChanged)
+	application.RegisterEvent[application.Void](ThemesChanged)
+	application.RegisterEvent[DocumentChangedData](DocumentChanged)
+	application.RegisterEvent[DocumentClosedData](DocumentClosed)
 }

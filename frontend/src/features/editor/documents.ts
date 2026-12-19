@@ -1,6 +1,17 @@
 import type { editor as MonacoEditor, IDisposable } from '@codingame/monaco-vscode-editor-api';
 import { create } from 'zustand';
+import {
+  closeSyncedDocument,
+  discardSyncedDocument,
+  getSyncedDocument,
+  markSyncedDocumentSaved,
+  openSyncedDocument,
+  updateSyncedDocument,
+  type SyncedDocument,
+} from '../../services/documents';
+import { EVENTS, onEvent } from '../../services/events';
 import { Encoding, EOL, readFile, setWatched, statPath, writeFile, type File, type Moved } from '../../services/files';
+import { popoutParams } from '../../services/window';
 import { deleteBackup, loadBackups, saveBackup, type Backup } from '../../services/workspace';
 import { currentConfig } from '../../store/config';
 import { notify } from '../../store/notifications';
@@ -39,8 +50,10 @@ interface Doc {
   /** Saves and disk checks of one file run strictly one after another. */
   queue: Promise<void>;
   rewrite: boolean;
+  applyingRemote: boolean;
   backupTimer: number | undefined;
   autoSaveTimer: number | undefined;
+  syncTimer: number | undefined;
 }
 
 export interface DocumentHandlers {
@@ -54,9 +67,14 @@ export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i;
 const BACKUP_DELAY_MS = 300;
 const BACKUP_DELAY_BIG_MS = 2000;
+const SYNC_DELAY_MS = 80;
 const BIG_BUFFER_CHARS = 1 << 20;
 const MAX_BACKUP_CHARS = 50 << 20;
 const WATCH_OWNER = 'editor';
+
+function windowOrigin(): string {
+  return popoutParams()?.windowId ?? 'main';
+}
 
 export const useDocs = create<{ docs: Record<string, DocMeta> }>(() => ({ docs: {} }));
 
@@ -87,7 +105,21 @@ function syncWatches(): void {
 }
 
 function createEntry(path: string): Doc {
-  const doc: Doc = { path, refs: 0, model: null, listener: null, etag: '', savedVersion: 0, loading: null, queue: Promise.resolve(), rewrite: false, backupTimer: undefined, autoSaveTimer: undefined };
+  const doc: Doc = {
+    path,
+    refs: 0,
+    model: null,
+    listener: null,
+    etag: '',
+    savedVersion: 0,
+    loading: null,
+    queue: Promise.resolve(),
+    rewrite: false,
+    applyingRemote: false,
+    backupTimer: undefined,
+    autoSaveTimer: undefined,
+    syncTimer: undefined,
+  };
   docs.set(path, doc);
   useDocs.setState((state) => ({
     docs: {
@@ -116,6 +148,7 @@ export function release(path: string): void {
 function dispose(doc: Doc): void {
   window.clearTimeout(doc.backupTimer);
   window.clearTimeout(doc.autoSaveTimer);
+  window.clearTimeout(doc.syncTimer);
   doc.listener?.dispose();
   doc.model?.dispose();
   docs.delete(doc.path);
@@ -125,6 +158,7 @@ function dispose(doc: Doc): void {
     return { docs: next };
   });
   syncWatches();
+  void closeSyncedDocument(doc.path, windowOrigin()).catch((error: unknown) => console.error('close synced document', error));
 }
 
 export function modelOf(path: string): MonacoEditor.ITextModel | null {
@@ -163,6 +197,11 @@ async function load(doc: Doc, encoding: Encoding = Encoding.$zero): Promise<void
       return;
     }
     const info = await statPath(doc.path);
+    const synced = !backup ? await getSyncedDocument(doc.path) : null;
+    if (synced) {
+      await createModelFromSynced(doc, synced);
+      return;
+    }
     if (!info.exists && !backup) return handlers?.onDeleted(doc.path);
     const file = info.exists ? await readFile(doc.path, (backup?.encoding as Encoding | undefined) ?? encoding) : null;
     if (file?.tooLarge) return patch(doc.path, { kind: 'tooLarge', status: 'ready', size: file.size });
@@ -173,6 +212,42 @@ async function load(doc: Doc, encoding: Encoding = Encoding.$zero): Promise<void
   }
 }
 
+async function createModelFromSynced(doc: Doc, synced: SyncedDocument): Promise<void> {
+  const monaco = await startMonaco();
+  const uri = monaco.Uri.file(doc.path);
+  const size = synced.text.length;
+  const large = size >= LARGE_FILE_BYTES;
+  monaco.editor.getModel(uri)?.dispose();
+  const model = monaco.editor.createModel(synced.text, large ? 'plaintext' : undefined, uri);
+  const eol = (synced.eol as EOL) || EOL.LF;
+  const encoding = (synced.encoding as Encoding) || Encoding.UTF8;
+  model.setEOL(eol === EOL.CRLF ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF);
+
+  doc.model = model;
+  doc.etag = synced.etag;
+  doc.savedVersion = synced.dirty ? -1 : model.getAlternativeVersionId();
+  doc.listener = model.onDidChangeContent(() => onContentChanged(doc));
+  patch(doc.path, {
+    status: 'ready',
+    kind: 'text',
+    encoding,
+    eol,
+    size,
+    large,
+    dirty: synced.dirty,
+    deleted: false,
+  });
+  void openSyncedDocument({
+    path: doc.path,
+    text: synced.text,
+    dirty: synced.dirty,
+    etag: synced.etag,
+    encoding,
+    eol,
+    origin: windowOrigin(),
+  }).catch((error: unknown) => console.error('open synced document', error));
+}
+
 async function createModel(doc: Doc, file: File | null, backup: Backup | undefined): Promise<void> {
   const monaco = await startMonaco();
   const uri = monaco.Uri.file(doc.path);
@@ -181,6 +256,7 @@ async function createModel(doc: Doc, file: File | null, backup: Backup | undefin
   monaco.editor.getModel(uri)?.dispose();
   const model = monaco.editor.createModel(backup?.text ?? file?.text ?? '', large ? 'plaintext' : undefined, uri);
   const eol = (backup?.eol as EOL | undefined) ?? file?.eol ?? EOL.LF;
+  const encoding = (backup?.encoding as Encoding | undefined) ?? file?.encoding ?? Encoding.UTF8;
   model.setEOL(eol === EOL.CRLF ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF);
 
   doc.model = model;
@@ -190,20 +266,97 @@ async function createModel(doc: Doc, file: File | null, backup: Backup | undefin
   patch(doc.path, {
     status: 'ready',
     kind: 'text',
-    encoding: (backup?.encoding as Encoding | undefined) ?? file?.encoding ?? Encoding.UTF8,
+    encoding,
     eol,
     size,
     large,
     dirty: backup !== undefined,
     deleted: file === null,
   });
+  void openSyncedDocument({
+    path: doc.path,
+    text: model.getValue(),
+    dirty: backup !== undefined,
+    etag: doc.etag,
+    encoding,
+    eol,
+    origin: windowOrigin(),
+  }).catch((error: unknown) => console.error('open synced document', error));
   if (backup) {
     backups.delete(doc.path);
     enqueue(doc, () => check(doc));
   }
 }
 
+function scheduleSync(doc: Doc, dirty: boolean): void {
+  window.clearTimeout(doc.syncTimer);
+  doc.syncTimer = window.setTimeout(() => {
+    doc.syncTimer = undefined;
+    void pushSync(doc, dirty);
+  }, SYNC_DELAY_MS);
+}
+
+async function pushSync(doc: Doc, dirty?: boolean): Promise<void> {
+  window.clearTimeout(doc.syncTimer);
+  doc.syncTimer = undefined;
+  const info = meta(doc.path);
+  if (!doc.model || !info) return;
+  try {
+    await updateSyncedDocument({
+      path: doc.path,
+      text: doc.model.getValue(),
+      dirty: dirty ?? info.dirty,
+      etag: doc.etag,
+      encoding: info.encoding,
+      eol: info.eol,
+      origin: windowOrigin(),
+    });
+  } catch (error) {
+    console.error('sync document update', error);
+  }
+}
+
+/** Flushes pending document sync updates to Go so detached windows see the latest buffer. */
+export async function flushDocumentSync(path?: string): Promise<void> {
+  if (path) {
+    const doc = docs.get(path);
+    if (doc) await pushSync(doc);
+    return;
+  }
+  await Promise.all([...docs.values()].filter((doc) => doc.syncTimer !== undefined).map((doc) => pushSync(doc)));
+}
+
+let syncStarted = false;
+
+/** Subscribes to cross-window document changes. Idempotent across main and popout windows. */
+export function startDocumentSync(): () => void {
+  if (syncStarted) return () => undefined;
+  syncStarted = true;
+  return onEvent(EVENTS.documentChanged, ({ document, origin }) => {
+    if (origin === windowOrigin()) return;
+    const doc = docs.get(document.path);
+    if (!doc?.model) return;
+    void startMonaco().then((monaco) => {
+      if (!doc.model) return;
+      doc.applyingRemote = true;
+      try {
+        applyText(monaco, doc.model, document.text);
+        doc.etag = document.etag;
+        doc.savedVersion = document.dirty ? -1 : doc.model.getAlternativeVersionId();
+        patch(doc.path, {
+          dirty: document.dirty,
+          encoding: (document.encoding as Encoding) || Encoding.UTF8,
+          eol: (document.eol as EOL) || EOL.LF,
+        });
+      } finally {
+        doc.applyingRemote = false;
+      }
+    });
+  });
+}
+
 function onContentChanged(doc: Doc): void {
+  if (doc.applyingRemote) return;
   const model = doc.model;
   if (!model) return;
   const dirty = model.getAlternativeVersionId() !== doc.savedVersion;
@@ -212,6 +365,7 @@ function onContentChanged(doc: Doc): void {
   if (dirty && !wasDirty) handlers?.onFirstEdit(doc.path);
   scheduleBackup(doc, dirty);
   scheduleAutoSave(doc, dirty);
+  scheduleSync(doc, dirty);
 }
 
 function scheduleBackup(doc: Doc, dirty: boolean): void {
@@ -305,6 +459,7 @@ async function write(doc: Doc, force: boolean): Promise<void> {
   const dirty = model.getAlternativeVersionId() !== version;
   patch(doc.path, { dirty, conflict: false, deleted: false });
   scheduleBackup(doc, dirty);
+  if (!dirty) void markSyncedDocumentSaved(doc.path, result.etag, windowOrigin()).catch((error: unknown) => console.error('mark synced document saved', error));
 }
 
 /** Forgets unsaved edits, for a tab closed with "Don't Save". */
@@ -313,9 +468,10 @@ export async function discard(path: string): Promise<void> {
   if (!doc) return;
   window.clearTimeout(doc.backupTimer);
   window.clearTimeout(doc.autoSaveTimer);
+  window.clearTimeout(doc.syncTimer);
   doc.backupTimer = undefined;
   patch(path, { dirty: false, conflict: false });
-  await deleteBackup(path);
+  await Promise.all([deleteBackup(path), discardSyncedDocument(path, windowOrigin())]);
 }
 
 /** Replaces the buffer with what is on disk, keeping unchanged lines (and the cursor) in place. */

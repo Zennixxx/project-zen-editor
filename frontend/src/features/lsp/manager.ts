@@ -10,6 +10,8 @@ import { modelOf, useDocs } from '../editor/documents';
 import { openFile } from '../editor/editors';
 import { startMonaco, type MonacoApi } from '../editor/loadMonaco';
 import { appendOutput } from '../output/store';
+import { setLspSymbolProvider } from '../outline/store';
+import { symbolFromMonaco, type OutlineSymbol } from '../outline/symbols';
 import { LspClient, type NoticeKind } from './client';
 import { EXECUTE_COMMAND } from './convert';
 import { notifyMissing } from './install';
@@ -199,10 +201,21 @@ function attachWhenModelsExist(): void {
   check();
 }
 
+export async function requestDocumentSymbols(path: string): Promise<OutlineSymbol[] | null> {
+  const model = modelOf(path);
+  if (!model) return null;
+  for (const client of clients.values()) {
+    const result = await client.documentSymbols(model);
+    if (result && result.length > 0) return result.map(symbolFromMonaco);
+  }
+  return null;
+}
+
 /** Starts the language client machinery for this window. Call once. */
 export function startLsp(): void {
   if (started || popoutParams() || !isDesktop()) return;
   started = true;
+  setLspSymbolProvider(requestDocumentSymbols);
   serversLoaded = lspServers()
     .then(setServers)
     .catch((error: unknown) => console.error('list language servers', error));

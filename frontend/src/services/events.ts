@@ -9,6 +9,7 @@ import type {
   TerminalDataData,
   TerminalExitData,
 } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/events';
+import type { DebugEvent as RawDebugEvent } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/dap';
 import type { State as GitState } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/git';
 import type { MessageData as LspMessageData, Progress as LspProgress, ServerStatus as LspServerStatus } from '../../bindings/github.com/Zennixxx/project-zen-editor/internal/lsp';
 import type { AgentEvent } from './agent';
@@ -16,9 +17,31 @@ import { isDesktop } from './runtime';
 
 export type { EditorMovedData, LspMessageData, LspProgress, LspServerStatus, OpenEditorData, SearchFile };
 
+export interface DocumentData {
+  path: string;
+  text: string;
+  dirty: boolean;
+  version: number;
+  etag: string;
+  encoding: string;
+  eol: string;
+}
+
+export interface DocumentChangedData {
+  document: DocumentData;
+  origin: string;
+}
+
+export interface DocumentClosedData {
+  path: string;
+  origin: string;
+}
+
 /** Keep in sync with internal/events/events.go. */
 export const EVENTS = {
   settingsChanged: 'settings:changed',
+  keybindingsChanged: 'settings:keybindings-changed',
+  themesChanged: 'settings:themes-changed',
   viewDocked: 'window:view-docked',
   filesChanged: 'fs:changed',
   workspaceChanged: 'workspace:changed',
@@ -26,6 +49,8 @@ export const EVENTS = {
   searchDone: 'search:done',
   editorOpen: 'editor:open',
   editorMoved: 'editor:moved',
+  documentChanged: 'documents:changed',
+  documentClosed: 'documents:closed',
   terminalData: 'terminal:data',
   terminalExit: 'terminal:exit',
   terminalChanged: 'terminal:changed',
@@ -35,10 +60,13 @@ export const EVENTS = {
   lspProgress: 'lsp:progress',
   agentEvent: 'agent:event',
   agentConversations: 'agent:conversations',
+  dapEvent: 'dap:event',
 } as const;
 
 export interface EventPayloads {
   [EVENTS.settingsChanged]: undefined;
+  [EVENTS.keybindingsChanged]: undefined;
+  [EVENTS.themesChanged]: undefined;
   [EVENTS.viewDocked]: { panel: string };
   [EVENTS.filesChanged]: FilesChangedData;
   [EVENTS.workspaceChanged]: undefined;
@@ -46,6 +74,8 @@ export interface EventPayloads {
   [EVENTS.searchDone]: SearchDoneData;
   [EVENTS.editorOpen]: OpenEditorData;
   [EVENTS.editorMoved]: EditorMovedData;
+  [EVENTS.documentChanged]: DocumentChangedData;
+  [EVENTS.documentClosed]: DocumentClosedData;
   [EVENTS.terminalData]: TerminalDataData;
   [EVENTS.terminalExit]: TerminalExitData;
   [EVENTS.terminalChanged]: undefined;
@@ -55,6 +85,7 @@ export interface EventPayloads {
   [EVENTS.lspProgress]: LspProgress;
   [EVENTS.agentEvent]: AgentEvent;
   [EVENTS.agentConversations]: undefined;
+  [EVENTS.dapEvent]: RawDebugEvent;
 }
 
 /** Subscribes to a backend event and returns the unsubscribe function. */

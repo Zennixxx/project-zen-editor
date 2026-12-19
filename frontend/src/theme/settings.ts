@@ -56,6 +56,7 @@ export interface SettingsDiagnostic {
 }
 
 export interface ThemeSettings {
+  themeName: string;
   accent: string;
   ligatures: boolean;
   uiSize: number;
@@ -215,8 +216,10 @@ function applySource(out: ThemeSettings, text: string, scope: SettingsScope): vo
   const json = parseSource(text, scope, diagnostics);
 
   const theme = json[SETTING.theme];
-  if (theme !== undefined && theme !== THEME_NAME) {
-    diagnostics.push({ scope, message: `Unknown theme ${JSON.stringify(theme)}, using ${THEME_NAME}` });
+  if (typeof theme === 'string' && theme.trim().length > 0) {
+    out.themeName = theme.trim();
+  } else if (theme !== undefined) {
+    diagnostics.push({ scope, message: `${SETTING.theme} must be a non-empty string` });
   }
 
   const accent = json[SETTING.accent];
@@ -247,6 +250,7 @@ export function readSettings(sources: SettingsSources): ThemeSettings {
   if (last?.sources.user === sources.user && last.sources.workspace === sources.workspace) return last.settings;
 
   const settings: ThemeSettings = {
+    themeName: THEME_NAME,
     accent: DEFAULT_ACCENT,
     uiSize: DEFAULT_UI_SIZE,
     codeSize: DEFAULT_CODE_SIZE,

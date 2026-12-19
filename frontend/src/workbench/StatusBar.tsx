@@ -1,5 +1,6 @@
 import { PanelBottom, PanelLeft, PanelRight, type LucideIcon } from 'lucide-react';
 import { executeCommand } from '../commands/registry';
+import { DebugStatusItem } from '../features/debug/StatusItem';
 import { GitStatusItems } from '../features/scm/StatusItems';
 import { EditorStatus } from '../features/editor/EditorStatus';
 import { LspStatusLeft, LspStatusRight } from '../features/lsp/StatusItems';
@@ -24,6 +25,7 @@ export function StatusBar() {
         <DockToggle Icon={PanelLeft} title="Toggle sidebar" open={sidebarOpen} command="workbench.toggleSidebar" />
         <DockToggle Icon={PanelBottom} title="Toggle panel" open={panelOpen} command="workbench.togglePanel" />
         <DockToggle Icon={PanelRight} title="Toggle AI agent" open={agentOpen} command="workbench.toggleAgent" />
+        <DebugStatusItem />
         <GitStatusItems />
         <LspStatusLeft />
       </div>

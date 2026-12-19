@@ -30,6 +30,7 @@ func golden(t *testing.T, name string, got []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	want = bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))
 	if !bytes.Equal(bytes.TrimSpace(want), bytes.TrimSpace(got)) {
 		t.Fatalf("%s differs from the golden file (run with -update to accept):\n%s", name, got)
 	}
@@ -223,7 +224,7 @@ func TestAcceptAllThenRevertRestoresCreatedAndDeleted(t *testing.T) {
 	if err := env.s.ResolveAllEdits(conv, true); err != nil {
 		t.Fatal(err)
 	}
-	if env.read(t, "pkg/new.txt") != "hello\n" {
+	if normalizeLF(env.read(t, "pkg/new.txt")) != "hello\n" {
 		t.Fatal("created file missing")
 	}
 	if _, err := os.Stat(filepath.Join(env.root, "old.txt")); err == nil {

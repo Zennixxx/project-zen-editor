@@ -60,6 +60,24 @@ func newService(t *testing.T, root string) (*Service, *recorder) {
 	return s, rec
 }
 
+// cleanTempDir clears read-only bits on Windows so t.TempDir() RemoveAll succeeds.
+func cleanTempDir(t *testing.T, dir string) {
+	t.Helper()
+	t.Cleanup(func() {
+		_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				_ = os.Chmod(path, 0o755)
+			} else {
+				_ = os.Chmod(path, 0o666)
+			}
+			return nil
+		})
+	})
+}
+
 // newRepo creates a repository with a local identity in a temporary folder.
 func newRepo(t *testing.T) string {
 	t.Helper()
@@ -67,6 +85,7 @@ func newRepo(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cleanTempDir(t, dir)
 	if _, ok := (&Service{}).gitVersion(); !ok {
 		t.Skip("git is not installed")
 	}
@@ -289,6 +308,7 @@ func TestRemoteBranchesPushPullFetch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cleanTempDir(t, remote)
 	git(t, remote, "init", "-q", "--bare")
 	git(t, dir, "remote", "add", "origin", remote)
 
@@ -326,7 +346,9 @@ func TestRemoteBranchesPushPullFetch(t *testing.T) {
 		t.Fatalf("ahead = %d", state.Ahead)
 	}
 
-	other := filepath.Join(t.TempDir(), "clone")
+	otherParent := t.TempDir()
+	cleanTempDir(t, otherParent)
+	other := filepath.Join(otherParent, "clone")
 	git(t, filepath.Dir(other), "clone", "-q", remote, other)
 	git(t, other, "config", "user.name", "Другой")
 	git(t, other, "config", "user.email", "other@example.com")
@@ -510,6 +532,7 @@ func TestNotARepoAndInit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cleanTempDir(t, dir)
 	if _, ok := (&Service{}).gitVersion(); !ok {
 		t.Skip("git is not installed")
 	}

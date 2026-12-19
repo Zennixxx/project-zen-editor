@@ -21,10 +21,11 @@ import (
 )
 
 const (
-	settingsFile  = "settings.json"
-	layoutFile    = "layout.json"
-	workspaceDir  = ".zen"
-	watchDebounce = 100 * time.Millisecond
+	settingsFile    = "settings.json"
+	keybindingsFile = "keybindings.json"
+	layoutFile      = "layout.json"
+	workspaceDir    = ".zen"
+	watchDebounce   = 100 * time.Millisecond
 )
 
 // Scope selects which settings.json to write.
@@ -38,6 +39,12 @@ const (
 
 // Sources holds the raw JSONC text of each settings file; an absent file is empty.
 type Sources struct {
+	User      string `json:"user"`
+	Workspace string `json:"workspace"`
+}
+
+// SettingsPaths holds the absolute paths to the user and workspace settings files.
+type SettingsPaths struct {
 	User      string `json:"user"`
 	Workspace string `json:"workspace"`
 }
@@ -114,10 +121,19 @@ func (s *Service) ServiceShutdown() error {
 }
 
 func (s *Service) watch() {
-	var timer *time.Timer
-	notify := func() {
-		defer logx.Recover("settings.notify")
-		application.Get().Event.Emit(events.SettingsChanged)
+	var settingsTimer *time.Timer
+	var keybindingsTimer *time.Timer
+	notifySettings := func() {
+		defer logx.Recover("settings.notifySettings")
+		if app := application.Get(); app != nil {
+			app.Event.Emit(events.SettingsChanged)
+		}
+	}
+	notifyKeybindings := func() {
+		defer logx.Recover("settings.notifyKeybindings")
+		if app := application.Get(); app != nil {
+			app.Event.Emit(events.KeybindingsChanged)
+		}
 	}
 	for {
 		select {
@@ -125,13 +141,19 @@ func (s *Service) watch() {
 			if !ok {
 				return
 			}
-			if filepath.Base(event.Name) != settingsFile {
-				continue
+			base := filepath.Base(event.Name)
+			switch base {
+			case settingsFile:
+				if settingsTimer != nil {
+					settingsTimer.Stop()
+				}
+				settingsTimer = time.AfterFunc(watchDebounce, notifySettings)
+			case keybindingsFile:
+				if keybindingsTimer != nil {
+					keybindingsTimer.Stop()
+				}
+				keybindingsTimer = time.AfterFunc(watchDebounce, notifyKeybindings)
 			}
-			if timer != nil {
-				timer.Stop()
-			}
-			timer = time.AfterFunc(watchDebounce, notify)
 		case err, ok := <-s.watcher.Errors:
 			if !ok {
 				return
@@ -179,10 +201,27 @@ func (s *Service) Write(scope Scope, text string) error {
 
 // OpenUserSettings opens settings.json in the system's default app.
 func (s *Service) OpenUserSettings() error {
-	if err := application.Get().Browser.OpenFile(s.userSettingsPath()); err != nil {
-		return fmt.Errorf("open user settings: %w", err)
+	if app := application.Get(); app != nil {
+		if err := app.Browser.OpenFile(s.userSettingsPath()); err != nil {
+			return fmt.Errorf("open user settings: %w", err)
+		}
 	}
 	return nil
+}
+
+// SettingsPaths returns the absolute paths to settings.json for user and workspace scopes.
+func (s *Service) SettingsPaths() SettingsPaths {
+	s.mu.Lock()
+	wsDir := s.workspaceSettingsDir()
+	s.mu.Unlock()
+	var wsPath string
+	if wsDir != "" {
+		wsPath = filepath.Join(wsDir, settingsFile)
+	}
+	return SettingsPaths{
+		User:      s.userSettingsPath(),
+		Workspace: wsPath,
+	}
 }
 
 // LoadLayout returns the saved dockview layout, preferring the workspace copy.

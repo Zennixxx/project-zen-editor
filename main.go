@@ -11,6 +11,8 @@ import (
 
 	"github.com/Zennixxx/project-zen-editor/internal/agent"
 	"github.com/Zennixxx/project-zen-editor/internal/appdata"
+	"github.com/Zennixxx/project-zen-editor/internal/dap"
+	"github.com/Zennixxx/project-zen-editor/internal/documents"
 	_ "github.com/Zennixxx/project-zen-editor/internal/events" // registers the typed events
 	"github.com/Zennixxx/project-zen-editor/internal/fs"
 	"github.com/Zennixxx/project-zen-editor/internal/git"
@@ -56,6 +58,8 @@ func run() error {
 	repo := git.New(current, files.Delete)
 	servers := lsp.New(current)
 	assistant := agent.New(dir, current, config, terminals)
+	debugger := dap.New(dir, current, config)
+	documentsSvc := documents.New()
 	workspaces.OnChange(config.SetWorkspace)
 	workspaces.OnChange(files.SetRoot)
 	workspaces.OnChange(finder.SetRoot)
@@ -63,6 +67,7 @@ func run() error {
 	workspaces.OnChange(repo.SetRoot)
 	workspaces.OnChange(servers.SetRoot)
 	workspaces.OnChange(assistant.SetRoot)
+	workspaces.OnChange(debugger.SetRoot)
 	windows := window.New(dir)
 
 	app := application.New(application.Options{
@@ -78,6 +83,8 @@ func run() error {
 			application.NewService(repo),
 			application.NewService(servers),
 			application.NewService(assistant),
+			application.NewService(debugger),
+			application.NewService(documentsSvc),
 		},
 		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Windows: application.WindowsOptions{AdditionalBrowserArgs: webviewArgs()},

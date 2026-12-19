@@ -1,0 +1,52 @@
+.zen-dbg-bp,
+.zen-dbg-bp-conditional,
+.zen-dbg-bp-disabled,
+.zen-dbg-bp-unverified {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zen-dbg-bp::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--zen-debug-breakpointForeground);
+}
+
+.zen-dbg-bp-conditional::before {
+  content: '=';
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--zen-debug-breakpointForeground);
+  color: var(--zen-debug-breakpointGlyphForeground);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+  text-align: center;
+}
+
+.zen-dbg-bp-disabled::before,
+.zen-dbg-bp-unverified::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--zen-debug-breakpointDisabledForeground);
+  background: transparent;
+}
+
+.zen-dbg-paused-arrow::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid var(--zen-debug-pausedForeground);
+}
+
+.zen-dbg-paused-line {
+  background: var(--zen-debug-pausedLineBackground);
+}

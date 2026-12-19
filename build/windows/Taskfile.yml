@@ -94,6 +94,15 @@ tasks:
       DOCKER_MOUNTS:
         sh: 'wails3 tool docker-mounts'
 
+  build:portable:
+    summary: Builds portable distribution for Windows
+    deps:
+      - task: common:go:mod:tidy
+      - task: common:build:frontend
+      - task: common:generate:icons
+    cmds:
+      - powershell -ExecutionPolicy Bypass -File build/windows/portable.ps1
+
   package:
     summary: Packages the application
     cmds:

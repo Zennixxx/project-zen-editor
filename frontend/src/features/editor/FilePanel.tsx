@@ -3,7 +3,8 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { FileWarning } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Encoding, readImage } from '../../services/files';
-import { useThemeSettings } from '../../store/settings';
+import { readConfig } from '../../store/config';
+import { useSettings, useThemeSettings } from '../../store/settings';
 import { EDITOR_METRICS } from '../../theme/editorMetrics';
 import { CODE_FONT_STACK } from '../../theme/fonts';
 import { Button, EmptyState, Spinner } from '../../ui';
@@ -12,6 +13,9 @@ import { editorBlurred, enableFullMode, ensureLoaded, modelOf, release, reopenWi
 import { Banner, ConflictBanner } from './Banner';
 import { consumeKeepFocus, onReveal, takeReveal, type FileParams } from './editors';
 import { startMonaco, type MonacoApi } from './loadMonaco';
+import { attachDebugGutter } from '../debug/gutter';
+import { Breadcrumbs } from '../outline/Breadcrumbs';
+import { refreshOutline } from '../outline/store';
 import { attachQuickDiff } from '../scm/quickDiff';
 import { setViewState, viewStateOf } from './session';
 
@@ -57,10 +61,12 @@ function applyReveal(monaco: MonacoApi, editor: MonacoEditor.IStandaloneCodeEdit
   if (request.focus) editor.focus();
 }
 
-function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; path: string; large: boolean }) {
+function TextEditor({ api, panelId, path, large }: { api?: IDockviewPanelProps['api']; panelId: string; path: string; large: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
   const { codeSize, ligatures } = useThemeSettings();
+  const sources = useSettings((s) => s.sources);
+  const config = readConfig(sources);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +76,7 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
       await document.fonts.load(`${codeSize}px 'JetBrains Mono Variable'`);
       const model = modelOf(path);
       if (cancelled || !host.current || !model) return;
+      model.updateOptions({ tabSize: config.tabSize, insertSpaces: config.insertSpaces });
       const editor = monaco.editor.create(host.current, {
         model,
         automaticLayout: true,
@@ -81,7 +88,14 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
         lineNumbersMinChars: 3,
         fixedOverflowWidgets: true,
         scrollBeyondLastLine: false,
-        minimap: { enabled: !large, maxColumn: EDITOR_METRICS.minimapWidth },
+        wordWrap: config.wordWrap,
+        minimap: {
+          enabled: !large && config.minimapEnabled,
+          side: config.minimapSide,
+          scale: config.minimapScale,
+          renderCharacters: config.minimapRenderCharacters,
+          maxColumn: config.minimapMaxColumn,
+        },
         folding: !large,
         links: !large,
         occurrencesHighlight: large ? 'off' : 'singleFile',
@@ -93,37 +107,57 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
       const saved = viewStateOf(path);
       if (saved) editor.restoreViewState(saved);
 
+      let outlineTimer: number | undefined;
+      const syncOutline = () => {
+        if (!large) void refreshOutline(path, model.getValue(), model.getLanguageId());
+      };
+      syncOutline();
+
       const stopQuickDiff = large ? () => undefined : attachQuickDiff(monaco, editor, path);
-      const activate = () => setActiveCodeEditor(api.id, path, editor, statusOf(editor));
-      const refresh = () => updateActiveEditor(api.id, statusOf(editor));
+      const stopDebugGutter = attachDebugGutter(monaco, editor, path);
+      const activate = () => setActiveCodeEditor(panelId, path, editor, statusOf(editor));
+      const refresh = () => updateActiveEditor(panelId, statusOf(editor));
       const subscriptions = [
         editor.onDidFocusEditorWidget(activate),
         editor.onDidBlurEditorWidget(() => editorBlurred(path)),
         editor.onDidChangeCursorSelection(refresh),
-        editor.onDidChangeModelLanguage(refresh),
+        editor.onDidChangeModelLanguage(() => {
+          refresh();
+          syncOutline();
+        }),
         editor.onDidChangeModelOptions(refresh),
-        api.onDidActiveChange((event) => {
-          if (event.isActive) {
-            activate();
-            if (!consumeKeepFocus(api.id)) editor.focus();
-          }
+        model.onDidChangeContent(() => {
+          window.clearTimeout(outlineTimer);
+          outlineTimer = window.setTimeout(syncOutline, 250);
         }),
       ];
-      const stopReveal = onReveal((panelId) => {
-        if (panelId === api.id) applyReveal(monaco, editor, panelId);
-      });
-      if (api.isActive) {
-        activate();
-        if (!consumeKeepFocus(api.id)) editor.focus();
+      if (api) {
+        subscriptions.push(
+          api.onDidActiveChange((event) => {
+            if (event.isActive) {
+              activate();
+              if (!consumeKeepFocus(panelId)) editor.focus();
+            }
+          }),
+        );
       }
-      applyReveal(monaco, editor, api.id);
+      const stopReveal = onReveal((targetPanelId) => {
+        if (targetPanelId === panelId) applyReveal(monaco, editor, targetPanelId);
+      });
+      if (!api || api.isActive) {
+        activate();
+        if (!consumeKeepFocus(panelId)) editor.focus();
+      }
+      applyReveal(monaco, editor, panelId);
 
       dispose = () => {
+        window.clearTimeout(outlineTimer);
         setViewState(path, editor.saveViewState());
         stopReveal();
+        stopDebugGutter();
         stopQuickDiff();
         subscriptions.forEach((subscription) => subscription.dispose());
-        clearActiveEditor(api.id);
+        clearActiveEditor(panelId);
         editor.dispose();
         editorRef.current = null;
       };
@@ -132,13 +166,39 @@ function TextEditor({ api, path, large }: { api: IDockviewPanelProps['api']; pat
       cancelled = true;
       dispose();
     };
-    // Font options apply live below; rebuilding the editor would lose its state.
+    // Font and config options apply live below; rebuilding the editor would lose its state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, path, large]);
+  }, [api, panelId, path, large]);
 
   useEffect(() => {
-    editorRef.current?.updateOptions({ fontSize: codeSize, fontLigatures: ligatures });
-  }, [codeSize, ligatures]);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.updateOptions({
+      fontSize: codeSize,
+      fontLigatures: ligatures,
+      wordWrap: config.wordWrap,
+      minimap: {
+        enabled: !large && config.minimapEnabled,
+        side: config.minimapSide,
+        scale: config.minimapScale,
+        renderCharacters: config.minimapRenderCharacters,
+        maxColumn: config.minimapMaxColumn,
+      },
+    });
+    editor.getModel()?.updateOptions({ tabSize: config.tabSize, insertSpaces: config.insertSpaces });
+  }, [
+    codeSize,
+    ligatures,
+    large,
+    config.wordWrap,
+    config.minimapEnabled,
+    config.minimapSide,
+    config.minimapScale,
+    config.minimapRenderCharacters,
+    config.minimapMaxColumn,
+    config.tabSize,
+    config.insertSpaces,
+  ]);
 
   return <div ref={host} className="min-h-0 flex-1" />;
 }
@@ -158,7 +218,7 @@ function BinaryPage({ meta }: { meta: DocMeta }) {
 
 const MIME: Record<string, string> = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'x-icon', avif: 'avif' };
 
-function ImagePage({ api, meta }: { api: IDockviewPanelProps['api']; meta: DocMeta }) {
+function ImagePage({ api, meta }: { api?: IDockviewPanelProps['api']; meta: DocMeta }) {
   const [source, setSource] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -196,9 +256,9 @@ function ImagePage({ api, meta }: { api: IDockviewPanelProps['api']; meta: DocMe
 }
 
 /** Shows `note` in the status bar while this panel is active. */
-function useReportNote(api: IDockviewPanelProps['api'], path: string, note: string | null): void {
+function useReportNote(api: IDockviewPanelProps['api'] | undefined, path: string, note: string | null): void {
   useEffect(() => {
-    if (note === null) return;
+    if (note === null || !api) return;
     const report = () => {
       setActiveCodeEditor(api.id, path, null, { note });
     };
@@ -218,10 +278,11 @@ function BinaryWithNote({ api, meta }: { api: IDockviewPanelProps['api']; meta: 
   return <BinaryPage meta={meta} />;
 }
 
-function Text({ api, meta }: { api: IDockviewPanelProps['api']; meta: DocMeta }) {
+function Text({ api, panelId, meta }: { api?: IDockviewPanelProps['api']; panelId: string; meta: DocMeta }) {
   const { path } = meta;
   return (
     <div className="bg-editor-background flex h-full flex-col">
+      <Breadcrumbs path={path} />
       {meta.conflict && <ConflictBanner path={path} />}
       {meta.deleted && <Banner tone="warning">This file no longer exists on disk. Saving will create it again.</Banner>}
       {meta.large && (
@@ -236,7 +297,7 @@ function Text({ api, meta }: { api: IDockviewPanelProps['api']; meta: DocMeta })
           This file is {formatBytes(meta.size)}. Highlighting, minimap, folding and language features are turned off.
         </Banner>
       )}
-      <TextEditor api={api} path={path} large={meta.large} />
+      <TextEditor api={api} panelId={panelId} path={path} large={meta.large} />
     </div>
   );
 }
@@ -268,5 +329,29 @@ export function FilePanel({ api, params }: IDockviewPanelProps<FileParams>) {
   if (meta.kind === 'image') return <ImagePage api={api} meta={meta} />;
   if (meta.kind === 'binary') return <BinaryWithNote api={api} meta={meta} />;
   if (meta.kind === 'tooLarge') return <EmptyState title="File too large" description={`This file is ${formatBytes(meta.size)}, more than the editor can open.`} />;
-  return <Text api={api} meta={meta} />;
+  return <Text api={api} panelId={api.id} meta={meta} />;
+}
+
+/** Standalone file editor view rendered inside a detached popout window. */
+export function DetachedFileView({ path }: { path: string }) {
+  const meta = useDocs((state) => state.docs[path]);
+
+  useEffect(() => {
+    retain(path);
+    void ensureLoaded(path);
+    return () => release(path);
+  }, [path]);
+
+  if (!meta || meta.status === 'loading') {
+    return (
+      <div className="bg-editor-background flex h-full items-center justify-center">
+        <Spinner size={18} />
+      </div>
+    );
+  }
+  if (meta.status === 'error') return <EmptyState title="Cannot open this file" description={meta.error} />;
+  if (meta.kind === 'image') return <ImagePage meta={meta} />;
+  if (meta.kind === 'binary') return <BinaryPage meta={meta} />;
+  if (meta.kind === 'tooLarge') return <EmptyState title="File too large" description={`This file is ${formatBytes(meta.size)}, more than the editor can open.`} />;
+  return <Text panelId={`detached::${path}`} meta={meta} />;
 }

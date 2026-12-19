@@ -1,8 +1,9 @@
-import { AppWindow, Columns2, Pin, PictureInPicture2, X } from 'lucide-react';
+import { AppWindow, BookOpen, Columns2, Pin, PictureInPicture2, X } from 'lucide-react';
 import type { IDockviewHeaderActionsProps, IDockviewPanelHeaderProps } from 'dockview-react';
 import { useDocs } from '../features/editor/documents';
-import { closePanel, FILE_PREFIX, makePermanent, showTabMenu, splitActive, type FileParams } from '../features/editor/editors';
+import { closePanel, FILE_PREFIX, makePermanent, openMarkdownPreview, showTabMenu, splitActive, type FileParams } from '../features/editor/editors';
 import { baseName } from '../features/explorer/store';
+import { isMarkdownPath } from '../features/markdown/MarkdownPreviewPanel';
 import { RunButton } from '../features/run/RunButton';
 import type { GitDiffParams } from '../features/scm/model';
 import { fileIconUrl } from '../icons/fileIcons';
@@ -103,9 +104,20 @@ export function PanelTab({ api }: IDockviewPanelHeaderProps) {
 /** Group actions for the active view: float it or move it into its own window. */
 export function HeaderActions({ activePanel }: IDockviewHeaderActionsProps) {
   if (activePanel?.id.startsWith(FILE_PREFIX)) {
+    const filePath = (activePanel.params as FileParams).path;
     return (
       <div className="text-descriptionForeground flex h-full items-center gap-1 px-2">
-        <RunButton path={(activePanel.params as FileParams).path} />
+        {isMarkdownPath(filePath) && (
+          <button
+            type="button"
+            title="Open Preview to the Side (Ctrl+K V)"
+            className="wb-iconbtn"
+            onClick={() => openMarkdownPreview(filePath, true)}
+          >
+            <BookOpen size={14} />
+          </button>
+        )}
+        <RunButton path={filePath} />
         <button
           type="button"
           title="Split Editor Right"
@@ -116,6 +128,9 @@ export function HeaderActions({ activePanel }: IDockviewHeaderActionsProps) {
           }}
         >
           <Columns2 size={14} />
+        </button>
+        <button type="button" title="Move into New Window" className="wb-iconbtn" onClick={() => void getDock()?.detach(activePanel.id)}>
+          <AppWindow size={14} />
         </button>
       </div>
     );

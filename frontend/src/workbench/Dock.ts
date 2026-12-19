@@ -1,7 +1,8 @@
 import type { DockviewApi, DockviewGroupPanel, SerializedDockview } from 'dockview-react';
 import { setContext } from '../commands/context';
 import { clearLayout, loadLayout, saveLayout } from '../services/settings';
-import { closePanel, filePanels, isEditorPanel, isFilePanel, openFile, showOrphanBackups, startEditors, type FileParams } from '../features/editor/editors';
+import { closePanel, detachFilePanel, FILE_PREFIX, filePanels, isEditorPanel, isFilePanel, openFile, showOrphanBackups, startEditors, type FileParams } from '../features/editor/editors';
+import { baseName } from '../features/explorer/store';
 import { detachedPanels, dockBack, openPopout } from '../services/window';
 import { useLayout, type PanelPosition, type SidebarPosition } from '../store/layout';
 import { useWorkspace } from '../store/workspace';
@@ -273,14 +274,26 @@ export class Dock {
   }
 
   async detach(id: string, at?: { x: number; y: number }): Promise<void> {
-    const view = VIEWS[id];
     const panel = this.api.getPanel(id);
-    if (!view?.detachable || !panel) return;
+    if (!panel) return;
+    if (isFilePanel(panel)) {
+      const { path } = panel.params as unknown as FileParams;
+      if (await openPopout(`${FILE_PREFIX}${path}`, baseName(path), at)) {
+        await detachFilePanel(panel);
+      }
+      return;
+    }
+    const view = VIEWS[id];
+    if (!view?.detachable) return;
     if (await openPopout(id, view.title, at)) panel.api.close();
   }
 
-  /** Takes a view back from a popout that has closed. */
+  /** Takes a view or detached editor back from a popout that has closed. */
   redock(id: string): void {
+    if (id.startsWith(FILE_PREFIX)) {
+      void openFile(id.slice(FILE_PREFIX.length));
+      return;
+    }
     if (!this.api.getPanel(id)) void this.reveal(id);
   }
 

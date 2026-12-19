@@ -1,0 +1,90 @@
+# THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+This project incorporates components from the following open-source software packages.
+
+--------------------------------------------------------------------------------
+1. Ripgrep
+Project: https://github.com/BurntSushi/ripgrep
+License: MIT or UNLICENSE
+Copyright (c) 2015 Andrew Gallant
+
+--------------------------------------------------------------------------------
+2. Wails v3
+Project: https://github.com/wailsapp/wails
+License: MIT License
+Copyright (c) 2018-present Lea Anthony
+
+--------------------------------------------------------------------------------
+3. React & React DOM
+Project: https://github.com/facebook/react
+License: MIT License
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+--------------------------------------------------------------------------------
+4. Monaco VS Code API & Extensions
+Project: https://github.com/CodinGame/monaco-vscode-api
+License: MIT License
+Copyright (c) CodinGame
+
+--------------------------------------------------------------------------------
+5. xterm.js & Addons
+Project: https://github.com/xtermjs/xterm.js
+License: MIT License
+Copyright (c) 2017-present, The xterm.js authors
+
+--------------------------------------------------------------------------------
+6. Dockview
+Project: https://github.com/mathuo/dockview
+License: MIT License
+Copyright (c) 2021-present Matthew Tinn
+
+--------------------------------------------------------------------------------
+7. Tailwind CSS
+Project: https://github.com/tailwindlabs/tailwindcss
+License: MIT License
+Copyright (c) Tailwind Labs, Inc.
+
+--------------------------------------------------------------------------------
+8. Zustand
+Project: https://github.com/pmndrs/zustand
+License: MIT License
+Copyright (c) 2019-present Daishi Kato
+
+--------------------------------------------------------------------------------
+9. Lucide React
+Project: https://github.com/lucide-icons/lucide
+License: ISC License
+Copyright (c) Lucide Contributors
+
+--------------------------------------------------------------------------------
+10. jsonc-parser
+Project: https://github.com/microsoft/node-jsonc-parser
+License: MIT License
+Copyright (c) Microsoft Corporation
+
+--------------------------------------------------------------------------------
+11. Material Icon Theme
+Project: https://github.com/PKief/vscode-material-icon-theme
+License: MIT License
+Copyright (c) Philipp Kief
+
+--------------------------------------------------------------------------------
+12. Culori
+Project: https://github.com/Evercoder/culori
+License: MIT License
+Copyright (c) 2018-present Dan Burzo
+
+--------------------------------------------------------------------------------
+13. Shiki
+Project: https://github.com/shikijs/shiki
+License: MIT License
+Copyright (c) 2021 Pine Wu, 2023 Anthony Fu
+
+--------------------------------------------------------------------------------
+14. Go Dependencies:
+- github.com/fsnotify/fsnotify (BSD-3-Clause)
+- github.com/zalando/go-keyring (MIT)
+- github.com/aymanbagabas/go-pty (MIT)
+- golang.org/x/sys (BSD-3-Clause)
+- golang.org/x/text (BSD-3-Clause)
+- google.golang.org/genai (Apache-2.0)

@@ -9,6 +9,7 @@ import { folderName, pickAndOpenFolder, useWorkspace } from '../../store/workspa
 import { LETTER_CLASS } from '../scm/model';
 import { startScm, useScm } from '../scm/store';
 import { Button, EmptyState, IconButton, InlineRenameInput, TreeRow, type MenuEntry } from '../../ui';
+import { OutlineSection } from '../outline/OutlineSection';
 import { openTerminalAt } from '../terminal/commands';
 import { clipboardPaste, clipboardPut, commitCreate, commitRename, copyPaths, deleteSelection, dropEntries, openInEditor, reveal, selectedPaths, startCreate } from './actions';
 import { compileGlobs } from './glob';
@@ -99,17 +100,20 @@ function ToolbarButton({ label, onClick, children }: { label: string; onClick: (
 
 function NoFolder() {
   return (
-    <div className="wb-side flex h-full flex-col">
-      <EmptyState
-        icon={<FolderOpen size={28} />}
-        title="No folder opened"
-        description="Open a folder to browse its files."
-        actions={
-          <Button variant="primary" onClick={() => void pickAndOpenFolder()}>
-            Open Folder
-          </Button>
-        }
-      />
+    <div className="wb-side flex h-full flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <EmptyState
+          icon={<FolderOpen size={28} />}
+          title="No folder opened"
+          description="Open a folder to browse its files."
+          actions={
+            <Button variant="primary" onClick={() => void pickAndOpenFolder()}>
+              Open Folder
+            </Button>
+          }
+        />
+      </div>
+      <OutlineSection />
     </div>
   );
 }
@@ -364,6 +368,7 @@ function Tree({ folder }: { folder: string }) {
           </div>
         </div>
       </div>
+      <OutlineSection />
     </div>
   );
 }

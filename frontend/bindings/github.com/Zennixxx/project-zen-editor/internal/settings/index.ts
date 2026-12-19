@@ -11,5 +11,7 @@ export {
 } from "./models.js";
 
 export type {
+    ImportedTheme,
+    SettingsPaths,
     Sources
 } from "./models.js";

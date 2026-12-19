@@ -19,6 +19,21 @@ export const AgentConversations = "agent:conversations";
 export const AgentEvent = "agent:event";
 
 /**
+ * Name of the custom event "dap:event".
+ */
+export const DapEvent = "dap:event";
+
+/**
+ * Name of the custom event "documents:changed".
+ */
+export const DocumentsChanged = "documents:changed";
+
+/**
+ * Name of the custom event "documents:closed".
+ */
+export const DocumentsClosed = "documents:closed";
+
+/**
  * Name of the custom event "editor:moved".
  */
 export const EditorMoved = "editor:moved";
@@ -67,6 +82,16 @@ export const SearchResults = "search:results";
  * Name of the custom event "settings:changed".
  */
 export const SettingsChanged = "settings:changed";
+
+/**
+ * Name of the custom event "settings:keybindings-changed".
+ */
+export const SettingsKeybindingsChanged = "settings:keybindings-changed";
+
+/**
+ * Name of the custom event "settings:themes-changed".
+ */
+export const SettingsThemesChanged = "settings:themes-changed";
 
 /**
  * Name of the custom event "terminal:changed".
